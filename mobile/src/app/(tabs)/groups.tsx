@@ -1,10 +1,9 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { NotificationBell } from '@/components/confirm-payments';
 import { GroupIcon } from '@/components/group-icons';
 import { AddPersonIcon, CheckIcon, ChevronIcon, CloseIcon, PlusIcon, SearchIcon, SendIcon } from '@/components/icons';
 import { Avatar, Button, Card, Money, T } from '@/components/ui';
@@ -38,17 +37,6 @@ function SectionHead({ title, note }: { title: string; note?: string }) {
 }
 
 /** A compact shortcut tile: three sit in one row at every size, so Balances stays near the top. */
-function Action({ icon, title, sub, onPress }: { icon: ReactNode; title: string; sub: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${sub}`} onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 88, paddingVertical: 12, paddingHorizontal: 6,
-        borderRadius: HT.radius.card, backgroundColor: HT.color.surface, borderWidth: 1, borderColor: HT.color.hairline, opacity: pressed ? 0.75 : 1 })}>
-      <View style={{ width: 40, height: 40, borderRadius: HT.radius.tile, backgroundColor: HT.color.ground, alignItems: 'center', justifyContent: 'center' }}>{icon}</View>
-      <T v="strong" style={{ fontSize: 13.5, textAlign: 'center' }} numberOfLines={2}>{title}</T>
-    </Pressable>
-  );
-}
-
 /** Everyone outside your home: Balances (who owes, either way), Friends (square, A–Z), then Groups. */
 export default function Friends() {
   const { households, refresh } = useSession();
@@ -57,11 +45,11 @@ export default function Friends() {
   const all = households.filter((h) => h.kind === 'group');
   const people = all.filter((h) => h.member_count === 2);
   const groups = all.filter((h) => h.member_count !== 2);
-  const [unread, setUnread] = useState(0);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [link, setLink] = useState<string | null>(null);
   const [netted, setNetted] = useState<PersonNet[]>([]);
   const [q, setQ] = useState('');
+  const [menu, setMenu] = useState(false);
   const [filter, setFilter] = useState<'all' | 'owed' | 'owe' | 'groups' | 'square'>('all');
   const loadFriends = useCallback(() => {
     api<{ data: Friend[]; link: string }>('/v1/friends').then((r) => { setFriends(r.data); setLink(r.link); }).catch(() => {});
@@ -70,9 +58,8 @@ export default function Friends() {
   useFocusEffect(useCallback(() => {
     refresh().catch(() => {});
     loadFriends();
-    api<{ unread: number }>('/v1/notifications').then((r) => setUnread(r.unread)).catch(() => {});
   }, [refresh, loadFriends]));
-  useLive(({ unread: n }) => { setUnread(n); refresh().catch(() => {}); loadFriends(); });
+  useLive(() => { refresh().catch(() => {}); loadFriends(); });
 
   const friendTabs = new Set(friends.map((f) => f.tab_id).filter(Boolean) as string[]);
   const tabIds = new Set(people.map((p) => p.id));
@@ -211,11 +198,13 @@ export default function Friends() {
   const way = (net: number, waiting = 0) => filter === 'all' || (filter === 'owed' && (net > 0 || waiting > 0)) || (filter === 'owe' && net < 0);
   const showPeople = filter === 'all' || filter === 'owed' || filter === 'owe';
   // The biggest balance gets the night card at the top (the person across tabs first); it leaves the list below.
+  // Anyone with a balance counts here, your home included (the mockup's "Coleman owes you" card).
   const lead = !q.trim() && filter === 'all'
-    ? crossTab.slice().sort((a, b) => Math.abs(b.net_cents) - Math.abs(a.net_cents))[0] ?? null : null;
+    ? netted.filter((p) => p.net_cents !== 0).sort((a, b) => Math.abs(b.net_cents) - Math.abs(a.net_cents))[0] ?? null : null;
+  const leadTabs = new Set(lead?.tabs.map((t) => t.household_id) ?? []);
   const leadTab = !q.trim() && filter === 'all' && !lead ? balances.find((g) => g.balance.net_cents !== 0 && !g.to_confirm_cents) ?? null : null;
   const crossShown = showPeople ? crossTab.filter((p) => p !== lead && match(p.first_name) && way(p.net_cents)) : [];
-  const balancesShown = showPeople ? balances.filter((g) => g !== leadTab && match(g.people?.[0] ?? g.name) && way(g.balance.net_cents, g.to_confirm_cents ?? 0)) : [];
+  const balancesShown = showPeople ? balances.filter((g) => g !== leadTab && !leadTabs.has(g.id) && match(g.people?.[0] ?? g.name) && way(g.balance.net_cents, g.to_confirm_cents ?? 0)) : [];
   const squareShown = filter === 'all' || filter === 'square' ? squareFriends.filter((f) => match(f.first_name)) : [];
   const settledShown = filter === 'all' || filter === 'square' ? settledOthers.filter((g) => match(g.people?.[0] ?? g.name)) : [];
   const groupsShown = filter === 'all' || filter === 'groups' ? groups.filter((g) => match(g.name) || (g.people ?? []).some(match))
@@ -237,7 +226,9 @@ export default function Friends() {
   const leadCard = lead || leadTab ? (() => {
     const net = lead ? lead.net_cents : leadTab!.balance.net_cents;
     const name = lead ? lead.first_name : leadTab!.people?.[0] ?? leadTab!.name;
-    const label = lead ? `Across ${lead.tab_count} tabs` : friendTabs.has(leadTab!.id) ? 'Friend' : 'One-on-one';
+    const label = lead
+      ? lead.tab_count > 1 ? `Across ${lead.tab_count} tabs` : lead.tabs[0]?.kind === 'home' ? 'Your home' : lead.tabs[0]?.name ?? 'One tab'
+      : friendTabs.has(leadTab!.id) ? 'Friend' : 'One-on-one';
     const words = net > 0 ? `${name} owes you` : `You owe ${name}`;
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={`${words} ${formatCents(Math.abs(net))}, ${label}`}
@@ -312,14 +303,32 @@ export default function Friends() {
         <View style={{ width: '100%', maxWidth: wide ? HT.maxWidth.content : HT.maxWidth.form, alignSelf: 'center', paddingHorizontal: gutter, paddingTop: 16, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <T v="hero" accessibilityRole="header">Friends</T>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              {desktop ? null : <NotificationBell unread={unread} />}
-              <Pressable accessibilityRole="button" accessibilityLabel="Add a friend" onPress={inviteFriend}
-                style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: HT.color.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-                <PlusIcon size={18} color={HT.color.ground} />
-              </Pressable>
-            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={menu ? 'Close menu' : 'New: settle up, group or friend'} accessibilityState={{ expanded: menu }}
+              onPress={() => setMenu((m) => !m)}
+              style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, backgroundColor: HT.color.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              {menu ? <CloseIcon size={18} color={HT.color.ground} /> : <PlusIcon size={18} color={HT.color.ground} />}
+            </Pressable>
           </View>
+          {menu ? (
+            <Card style={{ paddingVertical: 4 }}>
+              {[
+                { icon: <SendIcon size={18} color={HT.color.ink} />, title: 'Settle up', sub: 'One person owes the other', go: () => router.push('/request-friend' as Href) },
+                { icon: <GroupIcon size={20} color={HT.color.ink} />, title: 'New group', sub: 'A trip, dinners, anything shared', go: () => router.push('/group/new' as Href) },
+                { icon: <AddPersonIcon size={19} color={HT.color.ink} />, title: 'Add a friend', sub: 'Send each other requests in the app', go: inviteFriend },
+              ].map((a, i) => (
+                <Pressable key={a.title} accessibilityRole="button" accessibilityLabel={`${a.title}. ${a.sub}`} onPress={() => { setMenu(false); a.go(); }}
+                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, opacity: pressed ? 0.7 : 1,
+                    borderTopWidth: i ? 1 : 0, borderTopColor: HT.color.hairline })}>
+                  <View style={{ width: 40, height: 40, borderRadius: HT.radius.tile, backgroundColor: HT.color.ground, alignItems: 'center', justifyContent: 'center' }}>{a.icon}</View>
+                  <View style={{ flex: 1 }}>
+                    <T v="strong">{a.title}</T>
+                    <T v="small">{a.sub}</T>
+                  </View>
+                  <ChevronIcon size={16} color={HT.color.faint} />
+                </Pressable>
+              ))}
+            </Card>
+          ) : null}
 
           {all.length > 0 || friends.length > 0 ? (
             <View style={{ gap: 12 }}>
@@ -346,13 +355,6 @@ export default function Friends() {
 
           {leadCard}
 
-          {filtering ? null : (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <Action icon={<SendIcon size={18} color={HT.color.ink} />} title="Settle up" sub="One person owes the other" onPress={() => router.push('/request-friend' as Href)} />
-              <Action icon={<GroupIcon size={22} color={HT.color.ink} />} title="New group" sub="A trip, dinners, anything shared" onPress={() => router.push('/group/new' as Href)} />
-              <Action icon={<AddPersonIcon size={20} color={HT.color.ink} />} title="Add friend" sub="Send each other requests in the app" onPress={inviteFriend} />
-            </View>
-          )}
 
           {all.length === 0 && friends.length === 0 ? (
             <Card style={{ gap: 8, paddingVertical: 22 }}>
