@@ -2,13 +2,13 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { setStatusBarStyle } from 'expo-status-bar';
 
 import { ConfirmPayments, LatestNotice, NotificationBell } from '@/components/confirm-payments';
 import { ExpenseRow, shortDate } from '@/components/expense-row';
 import { DESKTOP_MAX, WebTopNav } from '@/components/web-top-nav';
 import { CameraIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, SendIcon, ShareIcon } from '@/components/icons';
 import { useTabBarInset } from '@/components/pill-tab-bar';
+import { holdNightStatusBar } from '@/lib/status-tone';
 import { FullScreenLoader } from '@/components/bunny-loader';
 import { FriendsSummaryCard, SetUpHomeCard } from '@/components/no-home';
 import { OutboxBanner } from '@/components/outbox-banner';
@@ -101,8 +101,7 @@ export default function Home() {
   const nightTop = !desktop && !!home;
   useFocusEffect(useCallback(() => {
     if (!nightTop) return undefined;
-    setStatusBarStyle('light');
-    return () => setStatusBarStyle(HT.scheme === 'dark' ? 'light' : 'dark');
+    return holdNightStatusBar();
   }, [nightTop]));
   // Someone confirms, pays or adds something: show it without pull-to-refresh.
   useLive(({ unread: n }) => { setUnread(n); load(); });
@@ -243,7 +242,7 @@ export default function Home() {
                 disabled={!couple || !partner} onPress={() => partner && router.push(`/settle/${partner.id}` as Href)} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420, gap: 6 }}>
                 <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 14, borderRadius: 999, backgroundColor: HT.color.onDarkButton }}>
                   {couple && partner ? <Avatar photo={partner.photo_url} name={partner.first_name} index={byId.get(partner.id)?.index ?? 1} size={26} /> : <HouseMark size={26} inverted />}
-                  <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>{home.name || 'Home'} · {names(home.members)}</T>
+                  <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>{home.name && home.name !== 'Home' ? home.name : `Home · ${names(home.members)}`}</T>
                 </View>
                 <T style={{ fontFamily: HT.font.display, fontSize: 22, color: HT.color.darkCardMuted, marginTop: 12 }}>{headline}</T>
                 <Money cents={Math.abs(net)} size={84} color={net > 0 ? HT.color.onDarkOwed : net < 0 ? HT.color.onDarkOwe : HT.color.onDarkText} />
@@ -433,7 +432,7 @@ export default function Home() {
             </View>
             <View style={{ alignSelf: 'flex-start', marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 5, paddingLeft: 5, paddingRight: 12, borderRadius: 999, backgroundColor: HT.color.onDarkButton }}>
               {couple && partner ? <Avatar photo={partner.photo_url} name={partner.first_name} index={byId.get(partner.id)?.index ?? 1} size={24} /> : <HouseIcon size={16} color={HT.color.darkCardMuted} />}
-              <T numberOfLines={1} style={{ fontFamily: HT.font.semibold, fontSize: 13, color: HT.color.darkCardMuted, flexShrink: 1 }}>{home.name || 'Home'} · {names(home.members)}</T>
+              <T numberOfLines={1} style={{ fontFamily: HT.font.semibold, fontSize: 13, color: HT.color.darkCardMuted, flexShrink: 1 }}>{home.name && home.name !== 'Home' ? home.name : `Home · ${names(home.members)}`}</T>
             </View>
             <Pressable accessibilityRole="button" accessibilityLabel={`${headline} ${formatCents(Math.abs(net))}. See the details.`}
               disabled={!couple || !partner} onPress={() => partner && router.push(`/settle/${partner.id}` as Href)} style={{ gap: 2, marginTop: 18 }}>

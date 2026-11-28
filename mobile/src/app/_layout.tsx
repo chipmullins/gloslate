@@ -11,6 +11,7 @@ import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useNightStatusBar } from '@/lib/status-tone';
 import * as SystemUI from 'expo-system-ui';
 import { Fragment, useEffect, useRef } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -59,6 +60,8 @@ function Root() {
     return () => clearTimeout(t);
   }, [scheme, path]);
 
+  const nightBar = useNightStatusBar();
+
   // The splash only waits for fonts; while the session restores, the hopping bunny shows.
   useEffect(() => {
     if (fonts) SplashScreen.hideAsync().catch(() => {});
@@ -81,7 +84,7 @@ function Root() {
   }
   return (
     <>
-      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <StatusBar style={nightBar || scheme === 'dark' ? 'light' : 'dark'} />
       <LockGate enabled={!!user?.face_id_lock}>
         <Fragment key={scheme}>
         {/* Pop-up screens are declared here, before they open: iOS can't switch a screen
