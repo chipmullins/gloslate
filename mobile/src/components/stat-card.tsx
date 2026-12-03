@@ -5,7 +5,7 @@ import { Avatar, Card, Money, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 
 /**
- * The night "where you stand" card (canvas "Gloslate · Pill bar redesign", Settle up): an amber caps
+ * The night "where you stand" card: an amber caps
  * label and the person on top, the amount big, then both of you and a note. Fireflies kept.
  */
 export function StatCard({ net, name, sub, me, them, note, children }: {
@@ -42,7 +42,7 @@ export function StatCard({ net, name, sub, me, them, note, children }: {
   );
 }
 
-/** The round white back / action button from the mockups' top row. */
+/** The round white back / action button used in screen headers. */
 export function RoundButton({ label, onPress, children }: { label: string; onPress: () => void; children: ReactNode }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4}

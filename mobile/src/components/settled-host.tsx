@@ -26,7 +26,7 @@ function Later({ delay, reduce, style, children }: { delay: number; reduce: bool
 const STAY_MS: Record<CelebrationStyle, number> = { full: SCENE_MS + 3000, card: SCENE_MS + 1800, sheet: SCENE_MS + 2600 };
 
 /**
- * The clean slate moment (canvas "Gloslate · Clean slate moment"), in the style the
+ * The clean slate moment, in the style the
  * person picked: A full screen (default), B a card at the top, C a bottom sheet.
  */
 export function SettledHost() {

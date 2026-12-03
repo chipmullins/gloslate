@@ -53,10 +53,10 @@ export function GloflyGlyph({ size = 22 }: { size?: number }) {
 export const TrashIcon = (p: IconProps) => <Stroke {...p} d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" />;
 
 /**
- * The Gloslate mark, "C · Bunny on the slate" (GloBunny canvas): a little off-white bunny
+ * The Gloslate mark, "C · Bunny on the slate": a little off-white bunny
  * sitting on top of a slate with a check, an amber 4-point sparkle with a soft halo beside
  * it, on a plum-night tile. (Kept under the old HouseMark name so screens don't change.)
- * `inverted` = glass tile, for night surfaces. Smaller sizes use the canvas's simplified
+ * `inverted` = glass tile, for night surfaces. Smaller sizes use simplified
  * drawings: under 72px the 64px one (heavier strokes, bigger eye; no tail or halo), under 48px
  * the 36px one (one ear, a plain slate).
  * `bare` = no tile at all: just the bunny, its slate and the sparkle, for the night-sky Home header.

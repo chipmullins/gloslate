@@ -193,12 +193,12 @@ export default function Friends() {
     }
   }
 
-  // Search and chips (pill bar redesign): narrow every list below by name and by which way money goes.
+  // Search and chips: narrow every list below by name and by which way money goes.
   const match = (name: string | undefined) => !q.trim() || (name ?? '').toLowerCase().includes(q.trim().toLowerCase());
   const way = (net: number, waiting = 0) => filter === 'all' || (filter === 'owed' && (net > 0 || waiting > 0)) || (filter === 'owe' && net < 0);
   const showPeople = filter === 'all' || filter === 'owed' || filter === 'owe';
   // The biggest balance gets the night card at the top (the person across tabs first); it leaves the list below.
-  // Anyone with a balance counts here, your home included (the mockup's "Coleman owes you" card).
+  // Anyone with a balance counts here, your home included.
   const lead = !q.trim() && filter === 'all'
     ? netted.filter((p) => p.net_cents !== 0).sort((a, b) => Math.abs(b.net_cents) - Math.abs(a.net_cents))[0] ?? null : null;
   const leadTabs = new Set(lead?.tabs.map((t) => t.household_id) ?? []);

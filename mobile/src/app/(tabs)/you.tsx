@@ -17,7 +17,7 @@ import { canMatchPhone, theme } from '@/lib/theme';
 const STYLE_NAMES = { full: 'full screen', card: 'card', sheet: 'bottom sheet' } as const;
 const TONE_NAMES: Record<string, string> = { gentle: 'Gentle', plain: 'Plain', cheeky: 'Cheeky' };
 
-/** Settings (canvas "Settings: main"): a profile card, then one row per page. */
+/** Settings: a profile card, then one row per page. */
 export default function You() {
   const { signOut } = useSession();
   const { user, home, homeId, me, error, run } = useMySettings();

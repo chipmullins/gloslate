@@ -1,5 +1,5 @@
 /**
- * Gloslate design tokens (Plum Night, Nov 2026; layout from design canvas v3). Mirrors api/app/assets/stylesheets/tokens.css.
+ * Gloslate design tokens (Plum Night). Mirrors api/app/assets/stylesheets/tokens.css.
  * Everyday screens stay light; hero surfaces (balance card, sign-in) are a plum night sky (<NightSurface>).
  * Amber (glow) is only the glow: the logo sparkle, highlights and the primary action on night surfaces. It never means "you owe".
  * Outfit for headings, names and the wordmark; DM Sans for everything else. Money: DM Sans with tabular numbers.
@@ -13,7 +13,7 @@ const LIGHT = {
     brand: '#6B3A63',
     brandDeep: '#552D4F',
     brandTint: '#EFE3EC',
-    /** The violet accent (pill bar redesign, Nov 27): the selected tab and the main actions (Request, Pay, Add).
+    /** The violet accent: the selected tab and the main actions (Request, Pay, Add).
      *  A gradient from accent to accentDeep with white text; the same in dark mode. */
     accent: '#6E4588',
     accentDeep: '#4A2C5A',
@@ -63,7 +63,7 @@ const LIGHT = {
   };
 type Palette = typeof LIGHT;
 
-/** Dark mode (canvas "Gloslate · Next round", Dark mode boards): the night sky becomes the ground.
+/** Dark mode: the night sky becomes the ground.
  *  Brand plum lightens so it reads as text on night; brand-filled buttons switch to dark text. */
 const DARK: Palette = {
   ...LIGHT,

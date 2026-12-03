@@ -212,7 +212,7 @@ export default function Home() {
   );
 
   if (desktop) {
-    // The website on a computer (canvas "Web app redesign", B): the nav and balance share the
+    // The website on a computer: the nav and balance share the
     // night sky (fireflies included), cards overlap its edge, then Recent as a table.
     const meName = home.me?.id;
     const rows = (recent ?? []).filter((e) => paidBy === 'all' || (paidBy === 'me' ? e.payer_id === meName : e.payer_id !== meName));
@@ -388,7 +388,7 @@ export default function Home() {
     );
   }
 
-  // Phones and tablets (canvas "Gloslate · Pill bar redesign"): the balance on the night sky (fireflies kept),
+  // Phones and tablets: the balance on the night sky (fireflies kept),
   // a rounded sheet over its edge with square actions and the violet main action, then the rest of Home.
   const members = home.members.filter((m) => !m.former).length;
   const square = (label: string, icon: React.ReactNode, onPress: () => void, a11y?: string) => (

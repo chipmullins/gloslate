@@ -13,9 +13,9 @@ import Animated, {
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 
 /**
- * Motion shared by the bunny loaders (GloBunnyLoader canvas). One hop = 1 s, every part
- * driven by one looping 0→1 progress so they stay in sync. Keyframes are written like the
- * CSS mockup; each segment has its own CSS timing function.
+ * Motion shared by the bunny loaders. One hop = 1 s, every part
+ * driven by one looping 0→1 progress so they stay in sync. Keyframes are written like CSS
+ * keyframes; each segment has its own CSS timing function.
  */
 export const HOP_MS = 1000;
 export const DRIFT_MS = 3600;
@@ -78,7 +78,7 @@ export const HOP_CURVES: readonly Curve[] = [EASE_OUT, [0.15, 0.75, 0.35, 1], EA
 
 /**
  * The logo-C bunny ("Bunny on the slate") with legs for the loader, in its 100-unit logo
- * space. Legs are limbs that swing from the hip / shoulder; pivots are the mockup's
+ * space. Legs are limbs that swing from the hip / shoulder; pivots are CSS-style
  * transform-origins worked out on each limb's box.
  */
 export const BUNNY = {

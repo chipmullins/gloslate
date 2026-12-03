@@ -1,4 +1,4 @@
-/* Gloslate Control — night-sky sidebar, light pages (canvas "Gloslate Control"). Uses tokens.css. */
+/* Gloslate Control — night-sky sidebar, light pages. Uses tokens.css. */
 body { background: var(--ground); }
 .c-shell { display: flex; flex-wrap: wrap; min-height: 100vh; }
 .c-side { flex: 1 1 240px; max-width: 260px; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; gap: 22px;

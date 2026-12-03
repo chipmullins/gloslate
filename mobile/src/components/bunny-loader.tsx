@@ -12,7 +12,7 @@ import { HT } from '@/constants/theme';
 
 export { ButtonBunny } from '@/components/bunny-hop';
 
-/** The loader's drawing space (GloBunnyLoader canvas): viewBox "0 -40 130 155". */
+/** The loader's drawing space: viewBox "0 -40 130 155". */
 const VB = { x: 0, y: -40, w: 130, h: 155 };
 const VIEWBOX = `${VB.x} ${VB.y} ${VB.w} ${VB.h}`;
 /** The logo bunny sits in that space at translate(-4 20) scale(1.6). */
@@ -36,7 +36,7 @@ const HIND_ROT = [-84, -88, 44, 34, -24, -84, -84];
 // Front legs (`bl-front`, deg from the shoulder): tuck at launch, reach forward to land.
 const FRONT_AT = [0, 0.14, 0.32, 0.52, 0.72, 0.84, 1];
 const FRONT_ROT = [0, 8, 40, -34, -42, 0, 0];
-/** The far legs run 0.04 s ahead (the mockup's negative animation-delay). */
+/** The far legs run 0.04 s ahead (like a negative animation-delay). */
 const FAR_LEAD = 0.04;
 // The star (`bl-tease`), ahead of the nose, gets bumped at the top of each hop: it pops
 // forward and up, spins a quarter turn over the cycle (a 4-point star, so it loops

@@ -41,7 +41,7 @@ function Stat({ n, label, sub }: { n: number; label: string; sub?: string | null
   );
 }
 
-/** Your year on the slate (canvas "Year recap"). Never shows who paid more or who owes. */
+/** Your year on the slate. Never shows who paid more or who owes. */
 export default function YearRecap() {
   const params = useLocalSearchParams<{ year?: string }>();
   const thisYear = new Date().getFullYear();

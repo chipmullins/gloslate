@@ -9,7 +9,7 @@ import { api, ApiError, uploadPhoto } from '@/lib/api';
 import { prettyPhone } from '@/lib/phone';
 import { toast } from '@/lib/toast';
 
-/** Your name and profile photo (canvas "Profile photo"). */
+/** Your name and profile photo. */
 export default function ProfileSettings() {
   const { user, error, setError, patchMe, refresh } = useMySettings();
   const [firstName, setFirstName] = useState(user?.first_name ?? '');

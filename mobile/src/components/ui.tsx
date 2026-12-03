@@ -29,7 +29,7 @@ import { formatCents } from '@/lib/money';
 
 const variants = StyleSheet.create({
   display: { fontFamily: HT.font.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6, color: HT.color.ink },
-  /** The heavy tab-screen titles (pill bar redesign): Friends, Activity, Bills, You. */
+  /** The heavy tab-screen titles: Friends, Activity, Bills, You. */
   hero: { fontFamily: HT.font.displayBlack, fontSize: 36, lineHeight: 42, letterSpacing: -1, color: HT.color.ink },
   title: { fontFamily: HT.font.displayBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, color: HT.color.ink },
   heading: { fontFamily: HT.font.displayBold, fontSize: 15.5, lineHeight: 20, color: HT.color.ink },

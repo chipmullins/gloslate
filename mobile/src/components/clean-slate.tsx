@@ -8,7 +8,7 @@ import { HT } from '@/constants/theme';
 import { formatCents } from '@/lib/money';
 
 /**
- * The clean slate moment (canvas "Gloslate · Clean slate moment"): the bunny hops in
+ * The clean slate moment: the bunny hops in
  * with its legs, tucks them away as it sits on the slate (the logo pose), the amount
  * is wiped off, a check is drawn and the glow star flares. One run, `SCENE_MS` long.
  * Reduce motion: the finished picture, no movement.

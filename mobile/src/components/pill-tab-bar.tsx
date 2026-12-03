@@ -20,7 +20,7 @@ export function useTabBarInset() {
 export type PillTab = { name: string; title: string; icon: (color: string) => ReactNode; badge?: number; a11y?: string };
 
 /**
- * The floating dark pill bar (canvas "Gloslate · Pill bar redesign"): the tab you're on is a violet
+ * The floating dark pill bar: the tab you're on is a violet
  * pill with its icon and name, the others are icons. Same press rules as the stock bar: tabPress is
  * emitted first (so a second tap still scrolls a screen to the top), then it switches tabs.
  */

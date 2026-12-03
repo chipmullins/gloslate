@@ -21,7 +21,7 @@ const TABS = [
 export const DESKTOP_MAX = 1200;
 
 /**
- * The website's top navigation (canvas "Gloslate · Web app redesign", B): the logo,
+ * The website's top navigation: the logo,
  * pill tabs and your bell and avatar, sitting on the night sky. On a computer it
  * replaces the bottom tab bar. Home draws it inside its own sky (bare), other tabs
  * get a band of sky of their own.

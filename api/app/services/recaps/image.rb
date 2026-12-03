@@ -1,7 +1,7 @@
 require "vips"
 
 module Recaps
-  # "Your 2026" share card (canvas "Year recap: highlights"): night sky, three big
+  # "Your 2026" share card: night sky, three big
   # numbers, gloslate.app. 1080×1350 so it fits Instagram and iMessage. Built from
   # Recaps::Year, so it never shows balances or who paid.
   module Image
