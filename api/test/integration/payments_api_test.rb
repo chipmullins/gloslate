@@ -129,4 +129,17 @@ class PaymentsApiTest < ActionDispatch::IntegrationTest
     assert_nil n.reload.sent_at
     assert_equal 8, n.deliver_after.in_time_zone("America/New_York").hour
   end
+
+  test "payment log: your payments with the slate after each" do
+    add(10000, @chip_id)
+    post "/v1/households/#{@h}/payments", params: { to_member_id: @chip_id, amount_cents: 5000, method: "venmo" }, headers: auth(@alex), as: :json
+    get "/v1/households/#{@h}/payment_log", headers: auth(@alex)
+    assert_response :success
+    row = json["data"].first
+    assert_equal 5000, row["amount_cents"]
+    assert_equal 0, row["slate_after_cents"]
+    assert_equal @chip_id, row["other_member_id"]
+    get "/v1/households/#{@h}/payment_log", params: { year: "nope" }, headers: auth(@alex)
+    assert_response :unprocessable_entity
+  end
 end

@@ -2,6 +2,13 @@
 
 Why things are the way they are, newest first.
 
+## Dec 7, 2026: payments in the ledger
+
+- Recent and Activity list payments alongside expenses ("You paid Cole $72.05 · Venmo · confirmed"), each with where the slate stood right after it. `GET /v1/households/:id/payment_log` (`Payments::Log`) replays the ledger up to each payment: expenses logged before it, earlier confirmed payments, then this one. Nothing is stored, so editing an older expense changes the replay.
+- The slate is the two of you, or your whole position in the tab when simplify is on (3+ people). A pending payment shows the slate once it's confirmed ("When confirmed"); a questioned one shows none. A payment that lands on $0 is a clean slate (black check tile, "Clean slate" tag).
+- Activity gets All / Expenses / Payments, with sent/received totals on Payments. Search and categories show expenses only, since payments have neither.
+- Ship order: deploy the API before the OTA update. An older server 404s the new endpoint and the app just shows expenses.
+
 ## Nov 12, 2026: round 2
 
 - Live updates: `GET /v1/pulse` is a cheap fingerprint; open screens poll it every 10s and on foreground/notification, and reload only when it changes. Offline add: expenses saved while offline wait in an on-device outbox and send with `client_id` (idempotent).

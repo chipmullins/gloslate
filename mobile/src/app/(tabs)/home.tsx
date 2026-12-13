@@ -5,6 +5,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ConfirmPayments, LatestNotice, NotificationBell } from '@/components/confirm-payments';
 import { ExpenseRow, shortDate } from '@/components/expense-row';
+import { mergeLedger, PaymentRow } from '@/components/payment-row';
 import { DESKTOP_MAX, WebTopNav } from '@/components/web-top-nav';
 import { CameraIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, SendIcon, ShareIcon } from '@/components/icons';
 import { useTabBarInset } from '@/components/pill-tab-bar';
@@ -17,7 +18,7 @@ import { Avatar, Button, Card, Money, NightSurface, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { useLive } from '@/lib/live';
-import { api, ApiError, categoryLabel, type BillCycle, type Expense, type Household, type Member, type NotificationItem, type Payment } from '@/lib/api';
+import { api, ApiError, categoryLabel, type BillCycle, type Expense, type Household, type Member, type NotificationItem, type Payment, type PaymentLogRow } from '@/lib/api';
 import { formatCents } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { toast } from '@/lib/toast';
@@ -58,6 +59,7 @@ export default function Home() {
   const [snap] = useState(() => homeCache.get(households.find((h) => h.kind !== 'group')?.id ?? '') ?? EMPTY);
   const [home, setHome] = useState<Household | null>(snap.home);
   const [recent, setRecent] = useState<Expense[] | null>(snap.recent);
+  const [recentPays, setRecentPays] = useState<PaymentLogRow[]>([]);
   const [coming, setComing] = useState<BillCycle[]>(snap.coming);
   const [pending, setPending] = useState<Payment[]>(snap.pending);
   const [unread, setUnread] = useState(snap.unread);
@@ -76,6 +78,7 @@ export default function Home() {
         api<{ data: Payment[] }>(`/v1/households/${id}/payments?status=pending`),
         api<{ data: NotificationItem[]; unread: number }>('/v1/notifications'),
       ]);
+      api<{ data: PaymentLogRow[] }>(`/v1/households/${id}/payment_log`).then((r) => setRecentPays(r.data)).catch(() => {});
       const mine = pays.data.filter((p) => p.can_confirm);
       homeCache.set(id, { home: h.data, recent: items.data, coming: bills.coming_up, pending: mine, unread: inbox.unread });
       setHome(h.data);
@@ -190,17 +193,20 @@ export default function Home() {
     </Card>
   ) : null;
 
+  // Payments sit in Recent with expenses, each with where the slate stood after it. With a full page of
+  // expenses, older payments wait for Activity so the list doesn't skip expenses.
+  const recentLedger = mergeLedger(recent ?? [], recentPays, (recent?.length ?? 0) >= 8 ? recent![recent!.length - 1].spent_on : null).slice(0, 8);
   const recentBlock = (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <T v="heading">Recent</T>
         {recent && recent.length > 0 ? <Pressable accessibilityRole="link" onPress={() => router.push('/activity' as Href)} style={{ minHeight: 44, justifyContent: 'center' }}><T v="strong" style={{ color: HT.color.brand, fontSize: 13.5 }}>See all</T></Pressable> : null}
       </View>
-      {recent && recent.length > 0 ? (
+      {recent && (recent.length > 0 || recentPays.length > 0) ? (
         <Card style={{ paddingVertical: 4 }}>
-          {recent.map((e, i) => (
-            <ExpenseRow key={e.id} e={e} members={home.members} last={i === recent.length - 1} onPress={() => router.push(`/expense/${e.id}` as Href)} />
-          ))}
+          {recentLedger.map((it, i) => it.kind === 'expense'
+            ? <ExpenseRow key={it.e.id} e={it.e} members={home.members} last={i === recentLedger.length - 1} onPress={() => router.push(`/expense/${it.e.id}` as Href)} />
+            : <PaymentRow key={it.p.id} p={it.p} members={home.members} last={i === recentLedger.length - 1} onPress={() => router.push(`/payments/${it.p.id}` as Href)} />)}
         </Card>
       ) : (
         <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 28 }}>

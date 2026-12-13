@@ -227,6 +227,9 @@ export type Payment = {
   can_confirm: boolean; can_dispute: boolean;
   thread?: { kind: string; actor_member_id: string | null; at: string; note: string | null }[];
 };
+/** A payment in a tab's ledger (GET …/payment_log), with where the slate stood right after it:
+ *  positive = they owe you, negative = you owe them, 0 = clean slate, null = questioned. "tab" = your whole position. */
+export type PaymentLogRow = Payment & { other_member_id: string; slate_after_cents: number | null; slate_scope: 'pair' | 'tab' };
 export type BreakdownItem = {
   expense_id: string; description: string; category: string; spent_on: string; payer_id: string;
   cents: number; paid_cents: number; status: 'open' | 'partial' | 'paid';

@@ -121,6 +121,7 @@ Rails.application.routes.draw do
         get :presets, on: :collection
       end
       resources :payments, only: %i[index create]
+      get :payment_log, to: "payments#log"
       resources :requests, only: :create
       resources :statements, only: :index
       get :history, to: "statements#history"

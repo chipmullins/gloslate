@@ -1,6 +1,6 @@
 module V1
   class PaymentsController < BaseController
-    before_action :load_from_household, only: %i[index create breakdown pay_info]
+    before_action :load_from_household, only: %i[index create breakdown pay_info log]
     before_action :load_payment, only: %i[show confirm dispute note]
     SLOW_DOWN = -> { render json: { error: "That's a lot at once. Try again in a bit." }, status: :too_many_requests }
     rate_limit to: 30, within: 1.hour, only: %i[note create], name: "payments", by: -> { current_user.id }, with: SLOW_DOWN
@@ -11,6 +11,13 @@ module V1
       scope = @household.payments.where("from_member_id = :me OR to_member_id = :me", me: @me.id).order(marked_at: :desc)
       scope = scope.where(status: params[:status]) if params[:status].present?
       render json: { data: scope.limit(100).map { |p| Payments::Serializer.call(p, me: @me) } }
+    end
+
+    # GET /v1/households/:household_id/payment_log?member_id=&year= — your payments here, each with the slate right after it
+    def log
+      year = params[:year].present? ? (Integer(params[:year], exception: false) or raise Hometab::Error, "That year doesn't look right") : nil
+      member_id = params[:member_id].presence && @household.members.find(params[:member_id]).id
+      render json: { data: Payments::Log.call(household: @household, me: @me, member_id:, year:) }
     end
 
     # POST { to_member_id, from_member_id? (default you), amount_cents, method, note, allocations: { expense_id => cents } }

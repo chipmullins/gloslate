@@ -4,6 +4,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ExpenseRow } from '@/components/expense-row';
+import { mergeLedger, PaymentRow } from '@/components/payment-row';
 import { ChevronIcon, SearchIcon } from '@/components/icons';
 import { Button, Card, Money, T } from '@/components/ui';
 import { WebTopNav } from '@/components/web-top-nav';
@@ -11,7 +12,7 @@ import { formatCents } from '@/lib/money';
 import { useTabBarInset } from '@/components/pill-tab-bar';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { api, CATEGORIES, type Expense, type Household, type StatementSummary } from '@/lib/api';
+import { api, CATEGORIES, type Expense, type Household, type PaymentLogRow, type StatementSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 /** History (searchable by item, person, category) and monthly statements. */
@@ -27,6 +28,9 @@ export default function Activity() {
   const [year, setYear] = useState<number | null>(null);
   const [totals, setTotals] = useState<{ count: number; total_cents: number; my_share_cents: number } | null>(null);
   const [items, setItems] = useState<Expense[]>([]);
+  // Payments sit in the list with expenses; the switch shows one kind or both.
+  const [show, setShow] = useState<'all' | 'expenses' | 'payments'>('all');
+  const [pays, setPays] = useState<PaymentLogRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [statements, setStatements] = useState<StatementSummary[]>([]);
   // Home: this home's history and statements. Everyone: the home plus every group.
@@ -56,7 +60,13 @@ export default function Activity() {
     const r = await api<{ data: Expense[]; meta: { next_before: string | null; totals?: { count: number; total_cents: number; my_share_cents: number } } }>(`/v1/households/${id}/history?${params}`);
     setItems((cur) => (before ? [...cur, ...r.data] : r.data));
     setNext(r.meta.next_before);
-    if (!before) setTotals(r.meta.totals ?? null);
+    if (!before) {
+      setTotals(r.meta.totals ?? null);
+      const pp = new URLSearchParams();
+      if (person) pp.set('member_id', person);
+      if (year) pp.set('year', String(year));
+      api<{ data: PaymentLogRow[] }>(`/v1/households/${id}/payment_log?${pp}`).then((x) => setPays(x.data)).catch(() => setPays([]));
+    }
   }, [id, q, category, person, year]);
 
   useFocusEffect(useCallback(() => {
@@ -97,8 +107,30 @@ export default function Activity() {
     </View>
   );
 
+  // Payments have no name or category to search, so a search or category shows expenses only.
+  const paysShown = q.trim() || category ? [] : pays;
+  const oldestLoaded = items.length ? items[items.length - 1].spent_on : null;
+  const ledger = mergeLedger(show === 'payments' ? [] : items, show === 'expenses' ? [] : paysShown, show === 'payments' || !next ? null : oldestLoaded);
+  const sent = paysShown.filter((p) => p.you_sent && p.status !== 'disputed').reduce((a, p) => a + p.amount_cents, 0);
+  const got = paysShown.filter((p) => p.you_received && p.status !== 'disputed').reduce((a, p) => a + p.amount_cents, 0);
+  const kindChip = (key: typeof show, label: string) => {
+    const on = show === key;
+    return (
+      <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setShow(key)}
+        style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', borderWidth: 1,
+          borderColor: on ? HT.color.ink : HT.color.chipBorder, backgroundColor: on ? HT.color.ink : HT.color.surface }}>
+        <T style={{ fontFamily: on ? HT.font.bold : HT.font.semibold, fontSize: 14, color: on ? HT.color.ground : HT.color.ink }}>{label}</T>
+      </Pressable>
+    );
+  };
+
   const history = (
     <View style={{ gap: 10 }}>
+      {scope === 'home' ? (
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
+          {kindChip('all', 'All')}{kindChip('expenses', 'Expenses')}{kindChip('payments', 'Payments')}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: HT.color.surface, borderRadius: HT.radius.tile, borderWidth: 1, borderColor: HT.color.chipBorder, paddingHorizontal: 14 }}>
         <SearchIcon size={18} color={HT.color.muted} />
         <TextInput keyboardAppearance={HT.scheme} value={q} onChangeText={setQ} placeholder="Search items" placeholderTextColor={HT.color.faint} accessibilityLabel="Search items" returnKeyType="search"
@@ -123,7 +155,19 @@ export default function Activity() {
           </Pressable>
         ))}
       </ScrollView>
-      {scope === 'home' && totals && totals.count > 0 && (q.trim() || category || person || year) ? (
+      {scope === 'home' && show === 'payments' && paysShown.length > 0 ? (
+        <Card dark fireflies style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 18 }}>
+          <View style={{ gap: 2 }}>
+            <T style={{ fontFamily: HT.font.label, fontSize: 11, letterSpacing: 1.8, color: HT.color.glow }}>YOU SENT</T>
+            <Money cents={sent} size={26} color={HT.color.onDarkText} />
+          </View>
+          <View style={{ gap: 2, alignItems: 'flex-end' }}>
+            <T style={{ fontFamily: HT.font.label, fontSize: 11, letterSpacing: 1.8, color: HT.color.glow }}>YOU GOT</T>
+            <Money cents={got} size={26} color={HT.color.onDarkOwed} />
+          </View>
+        </Card>
+      ) : null}
+      {scope === 'home' && show !== 'payments' && totals && totals.count > 0 && (q.trim() || category || person || year) ? (
         <Card dark style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingVertical: 18 }}>
           <View style={{ flex: 1, gap: 2 }}>
             <T v="small" style={{ color: HT.color.darkCardMuted, fontFamily: HT.font.bold }}>{totalsLabel}</T>
@@ -147,11 +191,17 @@ export default function Activity() {
         </Card>
       ) : (
         <Card style={{ paddingVertical: 4 }}>
-          {items.length === 0 ? <T v="muted" style={{ paddingVertical: 16, textAlign: 'center' }}>{q || category || person ? 'Nothing matches' : 'Nothing logged yet'}</T> : null}
-          {items.map((e, i) => <ExpenseRow key={e.id} e={e} members={home?.members ?? []} last={i === items.length - 1} onPress={() => router.push(`/expense/${e.id}` as Href)} />)}
+          {ledger.length === 0 ? (
+            <T v="muted" style={{ paddingVertical: 16, textAlign: 'center' }}>
+              {show === 'payments' ? (q || category ? 'Payments have no names or categories to search' : 'No payments yet') : q || category || person ? 'Nothing matches' : 'Nothing logged yet'}
+            </T>
+          ) : null}
+          {ledger.map((it, i) => it.kind === 'expense'
+            ? <ExpenseRow key={it.e.id} e={it.e} members={home?.members ?? []} last={i === ledger.length - 1} onPress={() => router.push(`/expense/${it.e.id}` as Href)} />
+            : <PaymentRow key={it.p.id} p={it.p} members={home?.members ?? []} last={i === ledger.length - 1} onPress={() => router.push(`/payments/${it.p.id}` as Href)} />)}
         </Card>
       )}
-      {scope === 'home' && next ? <Button title="Show older" kind="secondary" onPress={() => search(next)} /> : null}
+      {scope === 'home' && next && show !== 'payments' ? <Button title="Show older" kind="secondary" onPress={() => search(next)} /> : null}
     </View>
   );
 
