@@ -3,8 +3,7 @@
 How it works: one small EC2 server of Gloslate's own (`t3.small`) runs staging and
 production side by side with Docker Compose. Each has its own Postgres on a separate encrypted data
 disk, with nightly backups to S3 (kept 35 days). Caddy serves HTTPS with automatic certificates.
-Receipts and PDFs go to private S3 buckets, email goes through SES, and texts through SNS. Expect
-about $10–15/month after free credits.
+Receipts and PDFs go to private S3 buckets, email goes through SES, and texts through SNS.
 
 Nothing outside AWS has AWS access. GitHub only builds the app image and stores it in GitHub's
 package registry (`ghcr.io/chipmullins/tabitat-api`). The server checks that registry every 2

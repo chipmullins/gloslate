@@ -125,4 +125,5 @@ Rails 8 API + Postgres + Solid Queue; Expo/TypeScript/expo-router; integer cents
 - [x] Step 13: live on AWS. Staging and production run on one EC2 server set up from CloudFormation (`docs/deploy.md`). It started as a t3.micro, but Rails needed more memory than that, so it's a t3.small now. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
 - [x] Sign in with Glofly built (Nov 7), switched on Nov 8 with live Glofly (docs/glofly-integration.md).
 - Tests: 244 Rails tests across 36 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
-- Not yet verified on a real device: Sign in with Apple, push delivery, widgets, Face ID, native receipt OCR (all need a development build). Google sign-in button in the app needs client IDs.
+- [x] Tested on real devices: Sign in with Apple, push delivery, widgets, Face ID and on-device receipt scanning.
+- [ ] The Google sign-in button needs its client IDs (`GOOGLE_CLIENT_IDS`).
