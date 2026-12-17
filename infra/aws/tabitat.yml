@@ -26,7 +26,7 @@ Parameters:
     Description: A GitHub token with only the read:packages permission, so the server can download new versions of Tabitat.
   InstanceType:
     Type: String
-    Default: t3.micro
+    Default: t3.small
     AllowedValues: [t3.micro, t3.small, t3.medium]
   DataVolumeGiB:
     Type: Number

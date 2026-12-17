@@ -1,6 +1,6 @@
 # Deploying Gloslate to AWS
 
-How it works: one small EC2 server of Gloslate's own (`t3.micro`, upgradeable) runs staging and
+How it works: one small EC2 server of Gloslate's own (`t3.small`) runs staging and
 production side by side with Docker Compose. Each has its own Postgres on a separate encrypted data
 disk, with nightly backups to S3 (kept 35 days). Caddy serves HTTPS with automatic certificates.
 Receipts and PDFs go to private S3 buckets, email goes through SES, and texts through SNS. Expect
@@ -81,5 +81,5 @@ already in GitHub's registry from the last push.
 - Replace the GitHub token: edit the second line of `/data/env/ghcr`.
 - Restore a backup: `gunzip -c file.sql.gz | docker exec -i tabitat-<env>-db psql -U tabitat`
   (backups are in `s3://tabitat-backups-<account>/tabitat-<env>-db/`).
-- Bigger server: update the stack with InstanceType `t3.small` (a few minutes of downtime).
+- Bigger server: update the stack with InstanceType `t3.medium` (a few minutes of downtime).
   Data and secrets live on the separate disk and survive this.

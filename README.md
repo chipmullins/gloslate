@@ -81,7 +81,7 @@ This is the part I spent the most time on.
 
 2. **Append-only ledger.** Expenses, edits, deletions and payments are recorded as `ledger_events`. An edit stores the old and new values, and nothing is updated in place. This is enforced twice:
    - in the model (`LedgerEvent` raises on update or destroy), and
-   - in the database: a `BEFORE UPDATE OR DELETE` trigger raises `ledger_events is append-only` (`db/migrate/20261104170300_create_ledger_events.rb`), so a bug or a console session can't rewrite history either.
+   - in the database: a `BEFORE UPDATE OR DELETE` trigger raises `ledger_events is append-only` (`api/db/migrate/20261104170300_create_ledger_events.rb`), so a bug or a console session can't rewrite history either.
 
 3. **Balances are derived, never stored.** `Hometab::Ledger` is plain Ruby with no Rails dependency:
    - `Split` turns an expense into per-person shares.
@@ -107,7 +107,7 @@ This is the part I spent the most time on.
 
 ## Testing
 
-- **API:** 238 Rails tests across 35 files (models, services, controllers, integration), run against a real Postgres. The ledger engine has its own unit tests (`test/lib/ledger_test.rb`, `expense_debts_test.rb`) covering odd-cent rounding, multi-payer expenses, netting and simplify.
+- **API:** 244 Rails tests across 36 files (models, services, controllers, integration), run against a real Postgres. The ledger engine has its own unit tests (`test/lib/ledger_test.rb`, `expense_debts_test.rb`) covering odd-cent rounding, multi-payer expenses, netting and simplify.
 - **App:** TypeScript strict type checking, ESLint, and unit tests (`node --test`) for money parsing, receipt parsing and itemizing, and the Glofly sign-in handshake.
 - **CI:** GitHub Actions runs both suites on every push and pull request (`.github/workflows/ci.yml`).
 

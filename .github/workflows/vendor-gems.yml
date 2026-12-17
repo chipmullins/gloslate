@@ -1,5 +1,5 @@
-# Adds gems listed in GEMS to api/Gemfile and vendors them (the build
-# workspace can't reach rubygems.org). Runs only on gems/* branches.
+# Adds the gems listed in GEMS to api/Gemfile and caches them in api/vendor/cache,
+# so builds install gems without reaching rubygems.org. Runs only on gems/* branches.
 name: Vendor gems
 on:
   push:
