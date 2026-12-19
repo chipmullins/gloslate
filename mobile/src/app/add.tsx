@@ -1,11 +1,11 @@
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackIcon, CameraIcon, CheckIcon, CloseIcon, PencilIcon } from '@/components/icons';
 import { applyKey, Keypad } from '@/components/keypad';
-import { Avatar, Button, ErrorNote, IconButton, Screen, T } from '@/components/ui';
+import { Avatar, Button, ErrorNote, IconButton, PageNav, Screen, T } from '@/components/ui';
 import { RoundButton } from '@/components/stat-card';
 import { LoadState } from '@/components/load-state';
 import { HT } from '@/constants/theme';
@@ -52,7 +52,8 @@ export default function Add() {
   const editing = !!id;
   const { home, error: loadError, reload } = useHousehold(hid);
   const { households } = useSession();
-  const { wide } = useLayout();
+  const { wide, desktop } = useLayout();
+  const topNav = useContext(PageNav);
 
   const [amount, setAmount] = useState('');
   const [payerId, setPayerId] = useState<string | null>(null);
@@ -68,6 +69,21 @@ export default function Add() {
   const [showSplit, setShowSplit] = useState(false);
   const [preview, setPreview] = useState<{ key: string; cents: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  // The website: type the amount on your keyboard (digits, Backspace, Enter to save),
+  // unless you're typing in a field like the name.
+  const saveRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || el?.closest?.('input, textarea, [contenteditable="true"]')) return;
+      if (/^\d$/.test(e.key)) { setAmount((v) => applyKey(v, e.key)); e.preventDefault(); }
+      else if (e.key === 'Backspace') { setAmount((v) => applyKey(v, 'del')); e.preventDefault(); }
+      else if (e.key === 'Enter') { saveRef.current(); e.preventDefault(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const clientId = useRef(newClientId());
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -204,6 +220,9 @@ export default function Add() {
     return `${verb} · you owe ${nameOf(payer)} ${formatCents(-effect)}`;
   })();
 
+  // Enter on the keyboard saves (the listener above calls whatever save is current).
+  useEffect(() => { saveRef.current = () => { if (!busy) save(); }; });
+
   async function save() {
     if (!home || cents <= 0 || splitIssue) return;
     setBusy(true);
@@ -264,10 +283,12 @@ export default function Add() {
   });
   const chipText = (on: boolean) => (on ? HT.color.ground : HT.color.ink);
   const others = members.filter((m) => !m.you).map((m) => m.first_name);
-  const tabLabel = `${home.kind === 'group' ? home.name : home.name || 'Home'} · ${others.length === 1 ? `You & ${others[0]}` : `${members.length} people`}`;
+  // A one-on-one's name is already "Chip & Coleman": say "You & Coleman" once, not both.
+  const people = others.length === 1 ? `You & ${others[0]}` : `${members.length} people`;
+  const tabLabel = home.kind === 'group' && others.length === 1 ? people : `${home.kind === 'group' ? home.name : home.name || 'Home'} · ${people}`;
 
   const amountBlock = (
-    <View style={{ gap: 12, paddingTop: wide ? 24 : 0 }}>
+    <View style={{ gap: wide ? 22 : 14, paddingTop: wide ? 24 : 0 }}>
       <View style={{ backgroundColor: HT.color.surface, borderRadius: HT.radius.card, borderWidth: 1, borderColor: HT.color.hairline, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 14, gap: 6 }}>
         <T numberOfLines={1} style={{ fontFamily: HT.font.label, fontSize: 11.5, letterSpacing: 2, color: HT.color.muted, textTransform: 'uppercase' }}>{tabLabel}</T>
         <Text accessibilityLabel={`Amount ${formatCents(cents)}`} adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={1.2}
@@ -286,17 +307,16 @@ export default function Add() {
             <T v="strong" style={{ fontSize: 13 }}>{itemization ? 'Edit items' : photoUri && scanItems > 0 ? `Pick from ${scanItems} receipt item${scanItems === 1 ? '' : 's'}` : 'Split by item'}</T>
           </Pressable>
         ) : null}
-        {/* What was it: its own labeled field, with quick picks under the card. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, marginTop: 4, paddingHorizontal: 14, borderRadius: HT.radius.tile,
-          backgroundColor: HT.color.ground, borderWidth: 1.5, borderColor: description ? HT.color.ink : 'transparent' }}>
+      </View>
+      <View style={{ gap: 8 }}>
+        <T v="label" nativeID="whatLabel">What was it?</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 14, borderRadius: HT.radius.tile,
+          backgroundColor: HT.color.surface, borderWidth: 1.5, borderColor: description ? HT.color.ink : HT.color.hairline }}>
           <PencilIcon size={18} color={HT.color.muted} />
           <TextInput keyboardAppearance={HT.scheme} value={description} onChangeText={setDescription} placeholder="Add a name, like Costco run" placeholderTextColor={HT.color.faint}
             accessibilityLabel="What was it" accessibilityLabelledBy="whatLabel" maxLength={60} returnKeyType="done"
             style={{ flex: 1, height: 48, paddingVertical: 0, fontFamily: HT.font.medium, fontSize: 16, color: HT.color.ink }} />
         </View>
-      </View>
-      <View style={{ gap: 8 }}>
-        <T v="strong" nativeID="whatLabel" style={{ fontSize: 15 }}>What was it?</T>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {QUICK_PICKS.map((p) => {
             const on = description === p.label;
@@ -383,20 +403,28 @@ export default function Add() {
     </Pressable>
   ));
   // One swipeable row on phones (two wrapped rows pushed the rest under the keypad).
-  const categories = wide ? (
-    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>{categoryChips}</View>
-  ) : (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ marginHorizontal: -20, flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>{categoryChips}</ScrollView>
+  const categories = (
+    <View style={{ gap: 8 }}>
+      <T v="label">Category</T>
+      {wide ? (
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{categoryChips}</View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" style={{ marginHorizontal: -20, flexGrow: 0 }}
+          contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>{categoryChips}</ScrollView>
+      )}
+    </View>
   );
 
   const urgencyRow = payer === me.id && !multi ? (
-    <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
+    <View style={{ gap: 8 }}>
+    <T v="label">When should they pay you back?</T>
+    <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8 }}>
       {(['tab', 'soon'] as const).map((u) => (
         <Pressable key={u} accessibilityRole="radio" accessibilityLabel={u === 'tab' ? 'Add to tab' : 'Pay me back soon'} accessibilityState={{ checked: urgency === u }} onPress={() => setUrgency(u)} style={chip(urgency === u)}>
           <T v="strong" style={{ fontSize: 13, color: chipText(urgency === u) }}>{u === 'tab' ? 'Add to tab' : 'Pay me back soon'}</T>
         </Pressable>
       ))}
+    </View>
     </View>
   ) : null;
 
@@ -456,6 +484,7 @@ export default function Add() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: HT.color.ground }} edges={['top', 'left', 'right', 'bottom']}>
+      {desktop ? topNav : null}
       <View style={{ flex: 1, width: '100%', maxWidth: wide ? 1000 : HT.maxWidth.form, alignSelf: 'center', paddingHorizontal: wide ? 32 : 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingBottom: 6 }}>
           <RoundButton label="Close" onPress={() => goBack((hid ? `/group/${hid}` : '/home') as Href)}><CloseIcon size={20} /></RoundButton>
@@ -476,14 +505,14 @@ export default function Add() {
 
         {wide ? (
           <View style={{ flex: 1, flexDirection: 'row', gap: 32, paddingBottom: 16 }}>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 18, paddingBottom: 16, flexGrow: 1, justifyContent: 'center' }} keyboardShouldPersistTaps="handled">
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
               {amountBlock}
-              {whoPaid}
               {categories}
+              {whoPaid}
               {urgencyRow}
               {showSplit ? splitPanel : null}
             </ScrollView>
-            <View style={{ width: 380, justifyContent: 'center', gap: 14 }}>
+            <View style={{ width: 380, gap: 14, paddingTop: 24 }}>
               {keypad}
               {actions}
             </View>

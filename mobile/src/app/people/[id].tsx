@@ -3,8 +3,8 @@ import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { FullScreenLoader } from '@/components/bunny-loader';
-import { BackIcon, CheckIcon, SendIcon } from '@/components/icons';
-import { RoundButton, StatCard } from '@/components/stat-card';
+import { CheckIcon, SendIcon } from '@/components/icons';
+import { StatCard } from '@/components/stat-card';
 import { Button, Card, ErrorNote, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { api, ApiError, type PersonNet } from '@/lib/api';
@@ -85,11 +85,7 @@ export default function PersonScreen() {
   return (
     <Screen maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <RoundButton label="Back" onPress={() => goBack('/groups' as Href)}><BackIcon size={20} /></RoundButton>
-          <T accessibilityRole="header" style={{ fontFamily: HT.font.semibold, fontSize: 15, color: HT.color.muted }}>{full}</T>
-          <View style={{ width: 46 }} />
-        </View>
+        <PageHeader title={full} onBack={() => goBack('/groups' as Href)} />
 
         <StatCard net={net} name={name} sub={`${tabWord} together`} me={user ? { name: user.first_name, photo: user.photo_url } : undefined}
           them={{ name, photo: p.photo_url }} note={net === 0 ? `Square across ${p.tab_count === 1 ? 'your tab' : `all ${tabWord}`}` : open.length > 1 ? 'Netted, both ways' : undefined} />

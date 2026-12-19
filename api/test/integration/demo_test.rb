@@ -106,6 +106,11 @@ class DemoTest < ActionDispatch::IntegrationTest
     request = PaymentRequest.where(household: tab).sole
     assert_equal [3_255, me.id, jordan.id], [request.amount_cents, request.requester_id, request.recipient_id]
 
+    # Notifications read like a month of history, not one burst; only the last few are unread.
+    days = user.notifications.map { _1.created_at.in_time_zone(ActiveDay::ZONE).to_date }
+    assert days.uniq.size >= 4, days.inspect
+    assert user.notifications.unread.count < user.notifications.count
+
     get "/r/#{request.token}"
     assert_response :success
     assert_includes response.body, "Sam"

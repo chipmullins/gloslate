@@ -5,9 +5,9 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { FullScreenLoader } from '@/components/bunny-loader';
 import { shortDate } from '@/components/expense-row';
-import { BackIcon, CheckIcon, CopyIcon, PlusIcon, SendIcon } from '@/components/icons';
-import { Button, Card, ErrorNote, Field, Money, Screen, T } from '@/components/ui';
-import { RoundButton, StatCard } from '@/components/stat-card';
+import { CheckIcon, CopyIcon, PlusIcon, SendIcon } from '@/components/icons';
+import { Button, Card, ErrorNote, Field, Money, PageHeader, Screen, T } from '@/components/ui';
+import { StatCard } from '@/components/stat-card';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
 import { useLayout } from '@/hooks/use-layout';
@@ -17,6 +17,7 @@ import { centsFirst, formatCents, parseCents } from '@/lib/money';
 import { celebrateIfSettled } from '@/lib/celebrate';
 import { toast } from '@/lib/toast';
 import { sendRequest } from '@/app/(tabs)/home';
+import { confirmPayment } from '@/components/confirm-payments';
 import { TonePicker, type ToneKey } from '@/components/tone-picker';
 import { LoadState } from '@/components/load-state';
 import { goBack } from '@/lib/nav';
@@ -157,6 +158,10 @@ export default function Settle() {
   const pendingPay = b.payments.find((p) => p.status === 'pending');
   const waiting = waitingFrom(b);
   const left = -net - waiting; // what's still unmarked when you owe
+  // They marked money paid to you: confirm that first; a request only asks for what's left.
+  const toConfirm = b.payments.filter((p) => p.status === 'pending' && !p.you_sent);
+  const waitingOnYou = toConfirm.reduce((s, p) => s + p.amount_cents, 0);
+  const toRequest = net - waitingOnYou;
 
   const me = home.members.find((m) => m.you);
   const summary = (
@@ -187,10 +192,20 @@ export default function Settle() {
 
   const actions = theyOwe ? (
     <Card style={{ gap: 12 }}>
-      <TonePicker value={tone} onChange={setTone} preview="share" />
-      <Button kind="accent" title={`Request ${formatCents(net)}`} icon={<SendIcon size={18} color={HT.color.onAccent} />}
-        onPress={() => sendRequest(home.id, other.id, undefined, tone).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't send it."))} />
-      {recording ? (
+      {toConfirm.length ? (
+        <Button kind="accent" title={`Confirm ${other.first_name}'s ${formatCents(toConfirm[0].amount_cents)}`} icon={<CheckIcon size={18} color={HT.color.onAccent} />}
+          onPress={() => confirmPayment({ ...toConfirm[0], from_member_id: other.id }, other.first_name).then(load)
+            .catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't confirm it. Try again."))} />
+      ) : null}
+      {toRequest > 0 ? (
+        <>
+          <TonePicker value={tone} onChange={setTone} preview="share" them={other.first_name} amount={formatCents(toRequest)} />
+          <Button kind={toConfirm.length ? 'secondary' : 'accent'} title={`Request ${formatCents(toRequest)}`}
+            icon={<SendIcon size={18} color={toConfirm.length ? HT.color.ink : HT.color.onAccent} />}
+            onPress={() => sendRequest(home.id, other.id, undefined, tone).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't send it."))} />
+        </>
+      ) : null}
+      {toRequest <= 0 ? null : recording ? (
         <View style={{ gap: 12 }}>
           <Field label={`How much did ${other.first_name} pay you?`} value={amount} onChangeText={(t) => setAmount(centsFirst(t))} keyboardType="number-pad" />
           {methodChips}
@@ -291,11 +306,7 @@ export default function Settle() {
   return (
     <Screen maxWidth={wide ? 1000 : HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <RoundButton label="Back" onPress={() => goBack()}><BackIcon size={20} /></RoundButton>
-          <T accessibilityRole="header" style={{ fontFamily: HT.font.semibold, fontSize: 15, color: HT.color.muted }}>Settle up with {other.first_name}</T>
-          <View style={{ width: 46 }} />
-        </View>
+        <PageHeader title={`Settle up with ${other.first_name}`} onBack={() => goBack()} />
         <ErrorNote message={error} />
         {wide ? (
           <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>

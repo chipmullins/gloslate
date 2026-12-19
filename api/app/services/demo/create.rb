@@ -21,6 +21,7 @@ module Demo
 
         home(me_user, today)
         friend_tab(me_user, friend, today)
+        date_notifications(me_user, today)
 
         session, token = Session.issue!(user: me_user, **device.slice(:device_name, :platform, :app_version, :ip))
         { status: "signed_in", token:, session_id: session.id, new_user: true, user: me_user.as_api_json }
@@ -75,6 +76,23 @@ module Demo
       spend(h, me, 2_340, "Ride home", "other", today - 6)
       Requests::Create.call(household: h, requester: me, recipient: them) if Hometab::Switches.feature?("requests")
       h
+    end
+
+    # Everything above happened just now, so the notification list would show one
+    # time for all of it. Date each one when its expense or statement happened, and
+    # count anything older than a few days as read. (Display only: the ledger,
+    # payments and statements keep their real times.)
+    def date_notifications(user, today)
+      user.notifications.each do |n|
+        route = n.data["route"].to_s
+        day = if (id = route[%r{\A/expense/([\w-]+)}, 1]) then Expense.find_by(id:)&.spent_on
+              elsif (id = route[%r{\A/statements/([\w-]+)}, 1]) then Statement.find_by(id:)&.period_end&.+(1)
+              end
+        next unless day
+
+        at = day.in_time_zone(ActiveDay::ZONE).change(hour: 18) + (n.id.hash % 180).abs.minutes
+        n.update_columns(created_at: at, deliver_after: at, read_at: (at + 1.hour if day < today - 3))
+      end
     end
 
     def spend(h, payer, cents, description, category, spent_on, kind: "equal", weights: nil, note: nil)

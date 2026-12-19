@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,8 +8,8 @@ import { OutboxBanner } from '@/components/outbox-banner';
 import { ConfirmPayments } from '@/components/confirm-payments';
 import { ExpenseRow } from '@/components/expense-row';
 import { ArrowIcon } from '@/components/group-icons';
-import { BackIcon, PlusIcon, ShareIcon } from '@/components/icons';
-import { Avatar, Button, Card, ErrorNote, IconButton, Money, T } from '@/components/ui';
+import { PlusIcon, ShareIcon } from '@/components/icons';
+import { Avatar, Button, Card, ErrorNote, Money, PageHeader, PageNav, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
 import { useLayout } from '@/hooks/use-layout';
@@ -25,7 +25,8 @@ export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { home: group, reload, error: loadError } = useHousehold(id);
   const { refresh } = useSession();
-  const { wide, gutter } = useLayout();
+  const { wide, gutter, desktop } = useLayout();
+  const topNav = useContext(PageNav);
   const [items, setItems] = useState<Expense[] | null>(null);
   const [newName, setNewName] = useState('');
   const [adding, setAdding] = useState(false);
@@ -207,14 +208,11 @@ export default function GroupScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: HT.color.ground }} edges={['top', 'left', 'right']}>
+      {desktop ? topNav : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <View style={{ width: '100%', maxWidth: HT.maxWidth.content, alignSelf: 'center', paddingHorizontal: gutter, paddingTop: 8, gap: 18 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
-            <IconButton label="Back" onPress={() => goBack('/groups' as Href)}><BackIcon /></IconButton>
-            <T v="display" accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontSize: 26 }}>
-              {group.members.filter((m) => !m.former).length === 2 ? group.members.find((m) => !m.you && !m.former)?.display_name ?? group.name : group.name}
-            </T>
-          </View>
+          <PageHeader onBack={() => goBack('/groups' as Href)}
+            title={group.members.filter((m) => !m.former).length === 2 ? group.members.find((m) => !m.you && !m.former)?.display_name ?? group.name : group.name} />
           {wide ? (
             <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
               <View style={{ flex: 5, gap: 18 }}>{summary}{settle}{people}{removeLink}</View>

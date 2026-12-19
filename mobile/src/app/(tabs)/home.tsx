@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ConfirmPayments, LatestNotice, NotificationBell } from '@/components/confirm-payments';
+import { ConfirmPayments, confirmPayment, LatestNotice, NotificationBell } from '@/components/confirm-payments';
 import { ExpenseRow, shortDate } from '@/components/expense-row';
 import { mergeLedger, PaymentRow } from '@/components/payment-row';
 import { DESKTOP_MAX, WebTopNav } from '@/components/web-top-nav';
-import { CameraIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, SendIcon, ShareIcon } from '@/components/icons';
+import { CameraIcon, CheckIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, SendIcon, ShareIcon } from '@/components/icons';
 import { useTabBarInset } from '@/components/pill-tab-bar';
 import { holdNightStatusBar } from '@/lib/status-tone';
 import { FullScreenLoader } from '@/components/bunny-loader';
@@ -153,6 +153,17 @@ export default function Home() {
     : couple && partner ? (net > 0 ? `${partner.first_name} owes you` : `You owe ${partner.first_name}`)
       : net > 0 ? "You're owed" : 'You owe';
 
+  // They already marked money paid to you: confirming it comes first, and a request only
+  // asks for what's left (the server refuses to ask for money that's waiting on you).
+  const fromPartner = couple && partner ? pending.filter((p) => p.from_member_id === partner.id) : [];
+  const waitingOnYou = fromPartner.reduce((s, p) => s + p.amount_cents, 0);
+  const toRequest = net - waitingOnYou;
+  const confirmFirst = async () => {
+    const p = fromPartner[0];
+    if (!p || !partner) return;
+    try { await confirmPayment(p, partner.first_name); load(); } catch (e) { setError(e instanceof ApiError ? e.message : "Couldn't confirm it. Try again."); }
+  };
+
   const outboxBanner = home ? <OutboxBanner householdId={home.id} /> : null;
   const pendingBanner = <ConfirmPayments payments={pending} nameOf={(mid) => byId.get(mid)?.first_name ?? 'Someone'} oneOnOne={couple} onDone={() => { load(); }} />;
 
@@ -257,12 +268,16 @@ export default function Home() {
                 </T>
               </Pressable>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-                {couple && partner && net > 0 ? (
-                  <Button kind="onDark" title={`Request ${formatCents(net)}`} icon={<SendIcon size={18} />} style={{ paddingHorizontal: 26 }}
+                {couple && partner && net > 0 && waitingOnYou > 0 ? (
+                  <Button kind="onDark" title={`Confirm ${partner.first_name}'s ${formatCents(fromPartner[0].amount_cents)}`} icon={<CheckIcon size={18} />}
+                    style={{ paddingHorizontal: 26 }} onPress={confirmFirst} />
+                ) : null}
+                {couple && partner && toRequest > 0 ? (
+                  <Button kind={waitingOnYou > 0 ? 'glass' : 'onDark'} title={`Request ${formatCents(toRequest)}`} icon={<SendIcon size={18} color={waitingOnYou > 0 ? HT.color.onDarkText : undefined} />} style={{ paddingHorizontal: 26 }}
                     onPress={() => sendRequest(home.id, partner.id).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't send the request."))} />
                 ) : null}
                 {couple && partner && net > 0 ? (
-                  <Button kind="glass" title={`${partner.first_name} paid me`} style={{ paddingHorizontal: 22 }} onPress={() => router.push(`/settle/${partner.id}` as Href)} />
+                  <Button kind="glass" title={waitingOnYou > 0 ? 'See the breakdown' : `${partner.first_name} paid me`} style={{ paddingHorizontal: 22 }} onPress={() => router.push(`/settle/${partner.id}` as Href)} />
                 ) : null}
                 {couple && partner && net < 0 ? (
                   <Button kind="onDark" title={`Pay ${partner.first_name} ${formatCents(-net)}`} style={{ paddingHorizontal: 26 }} onPress={() => router.push(`/settle/${partner.id}` as Href)} />
@@ -411,7 +426,10 @@ export default function Home() {
     couple && partner ? square('Settle up', <SendIcon size={20} color={HT.color.ink} />, () => router.push(`/settle/${partner.id}` as Href), `Settle up with ${partner.first_name}`) : null,
     members < 5 ? square('Invite', <ShareIcon size={20} color={HT.color.ink} />, () => invite(), 'Invite a roommate') : null,
   ].filter(Boolean);
-  const mainAction = couple && partner && net > 0 ? (
+  const mainAction = couple && partner && net > 0 && waitingOnYou > 0 ? (
+    <Button kind="accent" title={`Confirm ${partner.first_name}'s ${formatCents(fromPartner[0].amount_cents)}`} icon={<CheckIcon size={18} color={HT.color.onAccent} />}
+      style={{ minHeight: 58, borderRadius: 18 }} onPress={confirmFirst} />
+  ) : couple && partner && net > 0 ? (
     <Button kind="accent" title={`Request ${formatCents(net)} from ${partner.first_name}`} icon={<SendIcon size={18} color={HT.color.onAccent} />} style={{ minHeight: 58, borderRadius: 18 }}
       onPress={() => sendRequest(home.id, partner.id).catch((e) => setError(e instanceof ApiError ? e.message : "Couldn't send the request."))} />
   ) : couple && partner && net < 0 ? (

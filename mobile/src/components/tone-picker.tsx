@@ -23,8 +23,10 @@ export function loadTones(force = false) {
  * ("reminder" for auto-nudges, "share" for the request text). Without a
  * `value`, it starts on your saved tone.
  */
-export function TonePicker({ value, onChange, preview, label = 'How Gloslate asks' }: {
+export function TonePicker({ value, onChange, preview, label = 'How Gloslate asks', them, amount }: {
   value?: ToneKey; onChange: (t: ToneKey) => void; preview?: 'reminder' | 'share'; label?: string;
+  /** Real names for the preview in place of the server's samples ("Jordan", "$24.50"). */
+  them?: string; amount?: string;
 }) {
   const [tones, setTones] = useState<Tone[] | null>(null);
   const [picked, setPicked] = useState<ToneKey | undefined>(value);
@@ -39,7 +41,9 @@ export function TonePicker({ value, onChange, preview, label = 'How Gloslate ask
 
   if (!tones) return null; // Older server or offline: requests just use your saved tone.
   const current = tones.find((t) => t.key === (value ?? picked)) ?? tones[1];
-  const ex = preview === 'reminder' ? `${current.examples.reminder.title}\n${current.examples.reminder.body}` : preview === 'share' ? current.examples.share : null;
+  const sample = preview === 'reminder' ? `${current.examples.reminder.title}\n${current.examples.reminder.body}` : preview === 'share' ? current.examples.share : null;
+  // The server writes its examples for Chip, Jordan and $24.50 (Requests::Tone.catalog).
+  const ex = sample && sample.split('Jordan').join(them ?? 'Jordan').split('$24.50').join(amount ?? '$24.50');
 
   return (
     <View style={{ gap: 8 }}>

@@ -12,6 +12,16 @@ import { formatCents } from '@/lib/money';
 import { toast } from '@/lib/toast';
 
 /**
+ * "Yes, it arrived": confirms a payment someone marked as sent to you, plays the
+ * clean slate moment if that squares you, otherwise a toast. Throws ApiError.
+ */
+export async function confirmPayment(p: Pick<Payment, 'id' | 'from_member_id' | 'amount_cents'>, fromName: string) {
+  const res = await api<{ balance?: Balance }>(`/v1/payments/${p.id}/confirm`, { body: {} });
+  const played = celebrateIfSettled({ balance: res.balance, otherId: p.from_member_id, otherName: fromName, amountCents: p.amount_cents, key: p.id });
+  if (!played) toast.show({ text: `Confirmed ${formatCents(p.amount_cents)} from ${fromName}` });
+}
+
+/**
  * Payments someone marked as sent to you, waiting for you to say they arrived.
  * Shown wherever the money is (home, a group, a settle-up screen) so nobody
  * has to find them in notifications.
@@ -33,9 +43,7 @@ export function ConfirmPayments({ payments, nameOf, onDone, oneOnOne }: {
     setBusy(p.id);
     setError(null);
     try {
-      const res = await api<{ balance?: Balance }>(`/v1/payments/${p.id}/confirm`, { body: {} });
-      const played = celebrateIfSettled({ balance: res.balance, otherId: p.from_member_id, otherName: nameOf(p.from_member_id), amountCents: p.amount_cents, key: p.id });
-      if (!played) toast.show({ text: `Confirmed ${formatCents(p.amount_cents)} from ${nameOf(p.from_member_id)}` });
+      await confirmPayment(p, nameOf(p.from_member_id));
       onDone();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't confirm it. Try again.");
