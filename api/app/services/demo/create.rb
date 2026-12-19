@@ -49,6 +49,8 @@ module Demo
       spend(h, me, 5_206, "Kroger", "groceries", today - 4)
       spend(h, alex, 4_180, "Thai takeout", "food", today - 2)
 
+      earlier_months(h, me, alex, today)
+
       # Alex paid their half of rent (you recorded it, so it's confirmed).
       Payments::Mark.call(household: h, actor: me, from: alex, to: me, amount_cents: 95_000, method: "venmo", note: "Rent")
 
@@ -62,6 +64,28 @@ module Demo
       rest = -h.balance_for(alex)[:net_cents]
       Payments::Mark.call(household: h, actor: alex, from: alex, to: me, amount_cents: rest, method: "venmo", note: "The rest") if rest.positive?
       h
+    end
+
+    # Three earlier months of everyday spending, so Activity's insights have a
+    # history to draw. Each month both of you paid the same total and the odd
+    # cents fall evenly, so these months net to zero and today's balances stay
+    # exactly what they were.
+    EARLIER = {
+      3 => [[:me, 7_143, "Kroger", "groceries", 4], [:me, 2_465, "Target", "household", 11],
+            [:alex, 5_833, "Trader Joe's", "groceries", 7], [:alex, 3_775, "Chipotle", "food", 15]],
+      2 => [[:me, 8_819, "Kroger", "groceries", 3], [:me, 1_427, "Dish soap + sponges", "household", 9],
+            [:alex, 6_197, "Aldi", "groceries", 6], [:alex, 4_049, "Pizza night", "food", 13]],
+      1 => [[:me, 11_841, "Costco run", "groceries", 2], [:me, 3_619, "Thai takeout", "food", 8],
+            [:alex, 10_285, "Kroger", "groceries", 5], [:alex, 1_975, "Paper towels", "household", 10], [:alex, 3_200, "Tacos", "food", 12]]
+    }.freeze
+
+    def earlier_months(h, me, alex, today)
+      EARLIER.each do |back, items|
+        start = (today << back).beginning_of_month
+        items.each do |who, cents, description, category, day|
+          spend(h, who == :me ? me : alex, cents, description, category, start + (day - 1))
+        end
+      end
     end
 
     # A one-on-one with a friend: a few things between you and a request you sent.

@@ -54,6 +54,7 @@ Rails.application.routes.draw do
   root "public#home"
   get "privacy", to: "public#privacy"
   get "terms", to: "public#terms"
+  get "under-the-hood", to: "public#under_the_hood"
   get "support", to: "public#support"
   get "sitemap.xml", to: "public#sitemap", defaults: { format: :xml }
   get "r/:token", to: "public#request_page", as: :public_request
@@ -111,12 +112,14 @@ Rails.application.routes.draw do
       member do
         post :hide
         delete :hide, action: :unhide
+        get :insights
       end
       resources :members, only: %i[create update destroy]
       resources :invites, only: :create
       resources :expenses, only: %i[index create] do
         post :preview, on: :collection
         post :counter, on: :collection
+        get :suggest, on: :collection
       end
       resources :bills, only: %i[index create] do
         get :presets, on: :collection

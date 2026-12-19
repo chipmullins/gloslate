@@ -8,6 +8,7 @@ import { mergeLedger, PaymentRow } from '@/components/payment-row';
 import { ChevronIcon, SearchIcon } from '@/components/icons';
 import { Button, Card, Money, T } from '@/components/ui';
 import { WebTopNav } from '@/components/web-top-nav';
+import { SpendingChart, type Insights } from '@/components/spending-chart';
 import { formatCents } from '@/lib/money';
 import { useTabBarInset } from '@/components/pill-tab-bar';
 import { HT } from '@/constants/theme';
@@ -33,6 +34,7 @@ export default function Activity() {
   const [pays, setPays] = useState<PaymentLogRow[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [statements, setStatements] = useState<StatementSummary[]>([]);
+  const [insights, setInsights] = useState<Insights | null>(null);
   // Home: this home's history and statements. Everyone: the home plus every group.
   const [scope, setScope] = useState<'home' | 'all'>(id ? 'home' : 'all');
   const [all, setAll] = useState<{ e: Expense; place: Household }[] | null>(null);
@@ -73,6 +75,7 @@ export default function Activity() {
     if (!id) return;
     api<{ data: Household }>(`/v1/households/${id}`).then((r) => setHome(r.data)).catch(() => {});
     api<{ data: StatementSummary[] }>(`/v1/households/${id}/statements`).then((r) => setStatements(r.data)).catch(() => {});
+    api<{ data: Insights }>(`/v1/households/${id}/insights`).then((r) => setInsights(r.data)).catch(() => setInsights(null));
   }, [id]));
   useEffect(() => {
     const t = setTimeout(() => { (scope === 'all' ? searchAll() : search()).catch(() => {}); }, 250);
@@ -224,10 +227,10 @@ export default function Activity() {
           {scope === 'all' ? history : wide ? (
             <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
               <View style={{ flex: 6 }}>{history}</View>
-              <View style={{ flex: 4 }}>{statementList}</View>
+              <View style={{ flex: 4, gap: 24 }}>{insights ? <SpendingChart data={insights} /> : null}{statementList}</View>
             </View>
           ) : (
-            <>{statementList}{history}</>
+            <>{insights ? <SpendingChart data={insights} /> : null}{statementList}{history}</>
           )}
         </View>
       </ScrollView>

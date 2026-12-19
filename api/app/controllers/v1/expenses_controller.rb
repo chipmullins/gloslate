@@ -1,6 +1,6 @@
 module V1
   class ExpensesController < BaseController
-    before_action :load_from_household, only: %i[index create preview counter]
+    before_action :load_from_household, only: %i[index create preview counter suggest]
     before_action :load_expense, only: %i[show update destroy restore flag receipt upload_receipt]
     SLOW_DOWN = -> { render json: { error: "That's a lot at once. Try again in a bit." }, status: :too_many_requests }
     rate_limit to: 20, within: 1.hour, only: :flag, name: "flags", by: -> { current_user.id }, with: SLOW_DOWN
@@ -17,6 +17,19 @@ module V1
       rows = scope.limit(limit + 1).to_a
       render json: { data: rows.first(limit).map { |e| Expenses::Serializer.call(e, me: @me) },
                      meta: { next_before: rows.size > limit ? rows[limit - 1].created_at.iso8601(6) : nil } }
+    end
+
+    # GET /v1/households/:household_id/expenses/suggest?description=Costco run
+    # The split you used last time for something with the same name, if it wasn't
+    # a plain even split and everyone in it still lives here.
+    def suggest
+      name = params[:description].to_s.strip
+      last = name.length >= 3 && @household.expenses.active.where("lower(trim(description)) = ?", name.downcase)
+                                                     .where.not(split_kind: "equal").order(spent_on: :desc, created_at: :desc).first
+      ids = last && last.shares.pluck(:member_id)
+      ok = last && @household.members.current.where(id: ids).count == ids.size
+      render json: { data: ok ? { expense_id: last.id, description: last.description, spent_on: last.spent_on, category: last.category, split_kind: last.split_kind,
+                                  split_weights: last.split_weights, participant_ids: ids } : nil }
     end
 
     def create

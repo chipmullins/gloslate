@@ -19,10 +19,11 @@ class PublicController < ActionController::Base
   def privacy = render_site
   def terms = render_site
   def support = render_site
+  def under_the_hood = render_site
 
   def sitemap
     base = ENV.fetch("PUBLIC_URL", "https://gloslate.app")
-    urls = ["/", "/support", "/privacy", "/terms"].map { |p| "<url><loc>#{base}#{p == '/' ? '/' : p}</loc></url>" }.join
+    urls = ["/", "/under-the-hood", "/support", "/privacy", "/terms"].map { |p| "<url><loc>#{base}#{p == '/' ? '/' : p}</loc></url>" }.join
     render xml: %(<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">#{urls}</urlset>)
   end
 

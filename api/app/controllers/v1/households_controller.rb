@@ -22,6 +22,9 @@ module V1
 
     def show = render(json: { data: detail(@household) })
 
+    # GET /v1/households/:id/insights — spending by month and category, and what changed.
+    def insights = render(json: { data: Households::Insights.call(household: @household, me: @me) })
+
     # POST /v1/households/:id/hide — take a settled one-on-one or group off
     # your Friends list. Nothing is deleted, and it comes back by itself when
     # anything new happens in it. Homes can't be hidden.

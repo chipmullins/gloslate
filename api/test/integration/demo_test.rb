@@ -72,9 +72,17 @@ class DemoTest < ActionDispatch::IntegrationTest
     # Alex paid $243.60 (Internet 70 + pizza 38.50 + Trader Joe's 67.12 + filter 26.18 + Thai 41.80).
     # Alex's shares: 4,218 + 8,574 + 1,925 + 2,098 + 3,356 + 1,618 + 2,603 + 2,090 + 95,000 + 3,500 = 124,982.
     # 24,360 - 124,982 = -100,622, less the $950 confirmed = -5,622.
-    assert_equal 221_080, home.expenses.where(payer: sam).sum(:amount_cents)
-    assert_equal 24_360, home.expenses.where(payer: alex).sum(:amount_cents)
-    assert_equal 124_982, ExpenseShare.where(member: alex).sum(:share_cents)
+    recent = home.expenses.where(spent_on: (TODAY.to_date - 30)..)
+    assert_equal 221_080, recent.where(payer: sam).sum(:amount_cents)
+    assert_equal 24_360, recent.where(payer: alex).sum(:amount_cents)
+    assert_equal 124_982, ExpenseShare.where(member: alex, expense: recent).sum(:share_cents)
+
+    # The three earlier months (there for Activity's insights) net to exactly zero.
+    earlier = home.expenses.where(spent_on: ...(TODAY.to_date - 30))
+    assert_equal 13, earlier.count
+    [sam, alex].each do |m|
+      assert_equal earlier.where(payer: m).sum(:amount_cents), ExpenseShare.where(member: m, expense: earlier).sum(:share_cents), m.display_name
+    end
     assert_equal 5_622, home.net_position(sam)
     assert_equal(-5_622, home.net_position(alex))
 

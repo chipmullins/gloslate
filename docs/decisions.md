@@ -2,6 +2,15 @@
 
 Why things are the way they are, newest first.
 
+## Dec 18, 2026: portfolio polish
+
+- Demo banner gets a "What to try" guide (six steps: confirm Alex's payment, open Jordan's request page, add "Costco run", Activity's chart, last month's statement, Under the hood). It opens the first time and ticks steps off in that browser. `/v1/me` sends the demo's links as `demo_tour` (demo users only).
+- Activity: spending by month (`GET /v1/households/:id/insights`). Everyday spending stacked by category, with rent, utilities and internet kept apart so rent doesn't flatten the chart; a headline for the category that moved most (last 30 days against the 30 before, only past 10% and $20); tap or hover a month for its breakdown, or show it as a table. Category colors are checked for color-blind separation in light and dark, and none of them is the glow, owed or owe color.
+- Add expense: type a name you've split unevenly before and it offers that split again (`GET .../expenses/suggest`), with the category. Skipped when someone in it has moved out.
+- `/under-the-hood` on the site: the money model (computed balances, the append-only trigger, integer cents, the split engine, never moving money), the stack and the demo. Linked from the footer, the README and the demo guide.
+- Demo seed adds three earlier months of everyday spending so the chart has history. Each month both people paid the same total with the odd cents matched, so they net to zero and today's balances don't change (tested).
+- Glofly request cards still wait on the Glofly side (docs/glofly-integration.md).
+
 ## Dec 18, 2026: Try the demo
 
 - One click, no sign-up: "Try the demo" on the web sign-in screen, plus `app.gloslate.app/demo` for my portfolio. The phone apps don't get the button.
@@ -134,6 +143,6 @@ Rails 8 API + Postgres + Solid Queue; Expo/TypeScript/expo-router; integer cents
 - [x] Step 13: live on AWS. Staging and production run on one EC2 server set up from CloudFormation (`docs/deploy.md`). It started as a t3.micro, but Rails needed more memory than that, so it's a t3.small now. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
 - [x] Sign in with Glofly built (Nov 7), switched on Nov 8 with live Glofly (docs/glofly-integration.md).
 - [x] "Try the demo" (Dec 18): a button on the web sign-in screen and `app.gloslate.app/demo`.
-- Tests: 252 Rails tests across 37 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
+- Tests: 259 Rails tests across 38 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
 - [x] Tested on real devices: Sign in with Apple, push delivery, widgets, Face ID and on-device receipt scanning.
 - [ ] The Google sign-in button needs its client IDs (`GOOGLE_CLIENT_IDS`).

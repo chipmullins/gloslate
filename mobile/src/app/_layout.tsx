@@ -93,7 +93,7 @@ function Root() {
         <Fragment key={scheme}>
         {/* Pop-up screens are declared here, before they open: iOS can't switch a screen
             to modal after it has started presenting (doing it inside the screen crashed). */}
-        <DemoBanner />
+        <DemoBanner key={user?.id ?? 'signed-out'} />
         <PageNav.Provider value={user ? <WebTopNav /> : null}>
         <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: HT.color.ground }, animation: 'slide_from_right' }}>

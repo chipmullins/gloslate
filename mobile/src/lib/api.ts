@@ -152,6 +152,9 @@ export type User = {
   /** "Try the demo": a throwaway account that ends at demo_expires_at. */
   demo?: boolean;
   demo_expires_at?: string | null;
+  /** Where the demo's "What to try" guide links (demo users only). */
+  demo_tour?: { home_id?: string; roommate_id?: string; roommate_name?: string; pending_payment_id?: string; statement_id?: string;
+    friend_tab_id?: string; request_url?: string } | null;
   identities: { id: string; provider: string; email?: string | null; label?: string | null; added_at?: string; last_used_at?: string | null }[];
 };
 

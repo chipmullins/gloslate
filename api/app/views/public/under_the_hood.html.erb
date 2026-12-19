@@ -1,0 +1,73 @@
+<% content_for :title, "Under the hood · Gloslate" %>
+<% content_for :head do %><meta name="description" content="How Gloslate handles money: integer cents, an append-only ledger, a tested split engine, frozen statements, and a demo that never touches real data."><% end %>
+<% content_for :styles do %><style><%= raw File.read(Rails.root.join("app/assets/stylesheets/site.css")) %>
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: 26px 0 8px; counter-reset: step; }
+.flow div { background: #fff; border-radius: 18px; padding: 16px; position: relative; font-size: 14.5px; line-height: 1.45; color: #3F333E; }
+.flow div b { display: block; font-size: 15.5px; color: var(--ink); margin-bottom: 4px; }
+.flow div:not(:last-child)::after { content: ""; position: absolute; right: -14px; top: 50%; width: 9px; height: 9px; border-top: 2.5px solid var(--brand); border-right: 2.5px solid var(--brand); transform: translate(50%, -50%) rotate(45deg); }
+.flow .lock { background: var(--night-sky); color: var(--on-dark); }
+.flow .lock b { color: var(--glow); }
+.example { font-family: var(--mono); background: #fff; border-radius: 16px; padding: 16px 18px; font-size: 15px; line-height: 1.8; overflow-x: auto; }
+.example .hl { color: var(--owed); font-weight: 700; }
+.doc code { font-family: var(--mono); font-size: 0.92em; background: var(--brand-tint); padding: 1px 6px; border-radius: 6px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; }
+.links a { display: inline-block; padding: 12px 18px; border-radius: 999px; font-weight: 800; text-decoration: none; background: var(--brand); color: #fff; }
+.links a.plain { background: #fff; color: var(--ink); border: 1px solid var(--hairline, #E9E0E6); }
+@media (max-width: 720px) { .flow { grid-template-columns: 1fr 1fr; gap: 28px 28px; } .flow div:nth-child(2)::after { display: none; } }
+</style><% end %>
+<%= render "public/site_nav" %>
+<main id="main" class="container">
+<article class="doc">
+  <div class="eyebrow">Under the hood</div>
+  <h1>How Gloslate handles money</h1>
+  <p class="updated">The engineering behind the app, by Chip Mullins.</p>
+
+  <p>Gloslate keeps a running tab between roommates and friends, does the split math and tells each person what to send. The hard part isn't the screens. It's making sure every number is right to the cent, every time, and that nobody can quietly change what already happened. Here's how I built it.</p>
+
+  <div class="links">
+    <a href="https://app.gloslate.app/demo">Try the demo</a>
+    <a class="plain" href="https://github.com/chipmullins/gloslate">Read the code on GitHub</a>
+  </div>
+
+  <h2>Balances are computed, never stored</h2>
+  <p>Every expense, edit, deletion and payment is written as an event. A balance is never a number sitting in a column that something can overwrite; it's worked out by replaying the events. Edits keep the old and new values side by side, so the history always explains how you got here.</p>
+  <div class="flow" role="list" aria-label="How a balance is made">
+    <div role="listitem"><b>Something happens</b>An expense, an edit or a payment someone marks.</div>
+    <div role="listitem" class="lock"><b>Ledger event</b>Written once. Postgres refuses to change or delete it.</div>
+    <div role="listitem"><b>Replay</b>Shares and confirmed payments become who owes whom.</div>
+    <div role="listitem"><b>Settle up</b>The fewest payments that square everyone.</div>
+  </div>
+  <p>The ledger is append-only at the database level, not just in app code: a trigger on <code>ledger_events</code> raises on any <code>UPDATE</code> or <code>DELETE</code>. Monthly statements get the same treatment, so once a month is written it stays written. A later edit to an old expense shows up as an adjustment line on the next statement.</p>
+
+  <h2>Money is integer cents</h2>
+  <p>There are no floats or decimals anywhere in the money code. Amounts are whole cents, and when a split doesn't divide evenly, everyone's share rounds down and the leftover cent goes to the person who paid, so nobody pays more than an even split.</p>
+  <div class="example" aria-label="Example split">
+    $84.37 groceries, paid by Sam, split two ways<br>
+    8437 ÷ 2 = 4218 each, 1 cent left over<br>
+    Alex <span class="hl">$42.18</span> · Sam <span class="hl">$42.19</span> (the payer takes the odd cent) · total 8437 ✓
+  </div>
+
+  <h2>A pure, tested split engine</h2>
+  <p>The splitting and netting logic is plain Ruby with no database: integers in, integers out. It handles four kinds of split (equal, percentages in basis points, shares, and exact amounts), line-by-line receipts, several people paying for one expense, and people moving in or out partway through a bill (they pay only for the days they lived there). For groups, a "simplify debts" step finds the fewest transfers that settle everyone. All of it was covered by tests before any screen was built on it.</p>
+
+  <h2>Gloslate never moves money</h2>
+  <p>People pay each other in Venmo, Cash App or Zelle. In Gloslate, a payment is <i>marked</i> by the person who paid and <i>confirmed</i> by the person who got it (or confirms itself after three days), and either side can question it for 30 days. The app never claims it verified a payment, because it didn't.</p>
+
+  <h2>Stack</h2>
+  <ul>
+    <li><b>Server:</b> Ruby on Rails 8 (JSON API, server-rendered pages and a staff console), PostgreSQL 16, Solid Queue for bills, reminders and statements.</li>
+    <li><b>Apps:</b> one Expo (React Native, TypeScript) codebase for iPhone, Android and the web app, with a desktop layout on wide screens.</li>
+    <li><b>Hosting:</b> Docker on AWS EC2, defined in CloudFormation. The server pulls images from GitHub's registry, so GitHub never holds AWS keys.</li>
+    <li><b>Safety:</b> sign-in through codes, Apple, Google or Glofly with no passwords; a separate staff realm with two-step sign-in where every staff action is audit-logged; a kill switch and read-only mode.</li>
+  </ul>
+
+  <h2>The demo is a real copy, not a mockup</h2>
+  <p>"Try the demo" gives each visitor their own household, built through the same services the app uses, so the balances you see are real ledger math. Demo data is flagged at the database level: it can't mix with real accounts, it never counts in usage numbers, nothing it does sends an email, text or push, and it ends after 24 hours.</p>
+
+  <div class="card">
+    <h2>Testing</h2>
+    <p style="margin:0">Over 250 Rails tests run on every push, alongside the app's typecheck, lint and unit tests. The demo's own tests check that its seeded balances add up to the cent.</p>
+  </div>
+</article>
+</main>
+<%= render "public/site_footer" %>

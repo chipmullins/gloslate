@@ -161,6 +161,39 @@ export default function Add() {
     }).catch(() => setError("Couldn't load this expense."));
   }, [id]);
 
+  // Smart split: typed a name you've split unevenly before? Offer that split again.
+  type Suggestion = { description: string; spent_on: string; category: string; split_kind: Kind; split_weights: Record<string, number>; participant_ids: string[] };
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const [usedSuggestion, setUsedSuggestion] = useState(false);
+  useEffect(() => {
+    const name = description.trim();
+    const t = setTimeout(() => {
+      setUsedSuggestion(false);
+      if (editing || !home?.id || name.length < 3) { setSuggestion(null); return; }
+      api<{ data: Suggestion | null }>(`/v1/households/${home.id}/expenses/suggest?description=${encodeURIComponent(name)}`)
+        .then((r) => setSuggestion(r.data)).catch(() => setSuggestion(null));
+    }, 350);
+    return () => clearTimeout(t);
+  }, [description, editing, home?.id]);
+
+  function applySuggestion(s: Suggestion) {
+    setKind(s.split_kind);
+    setIncluded(s.participant_ids);
+    setInputs(Object.fromEntries(Object.entries(s.split_weights).map(([k, v]) => [k, s.split_kind === 'shares' ? String(v) : centsToInput(v)])));
+    setCategory(s.category);
+    setShowSplit(true);
+    setUsedSuggestion(true);
+  }
+
+  const suggestionText = (s: Suggestion) => {
+    const who = (mid: string) => (members.find((m) => m.id === mid)?.you ? 'You' : members.find((m) => m.id === mid)?.first_name ?? 'Someone');
+    const parts = s.participant_ids.map((mid) => {
+      const v = s.split_weights[mid] ?? 0;
+      return s.split_kind === 'percent' ? `${who(mid)} ${v / 100}%` : s.split_kind === 'shares' ? `${who(mid)} ${v}` : `${who(mid)} ${formatCents(v)}`;
+    });
+    return `${parts.join(' · ')}${s.split_kind === 'shares' ? ' shares' : ''}`;
+  };
+
   const weights = useMemo(() => {
     if (kind === 'equal') return null;
     const w: Record<string, number> = {};
@@ -329,6 +362,15 @@ export default function Add() {
             );
           })}
         </View>
+        {suggestion && !(suggestion.split_kind === 'exact' && cents && Object.values(suggestion.split_weights).reduce((a, b) => a + b, 0) !== cents) ? (
+          <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: HT.color.brandTint, borderRadius: HT.radius.tile, padding: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="strong" style={{ color: HT.color.brand, fontSize: 14 }}>{usedSuggestion ? 'Using your usual split' : `Split it like last time?`}</T>
+              <T v="small">{suggestion.description} · {suggestionText(suggestion)}</T>
+            </View>
+            {!usedSuggestion ? <Button title="Use it" onPress={() => applySuggestion(suggestion)} style={{ minHeight: 40, paddingHorizontal: 16 }} /> : null}
+          </View>
+        ) : null}
       </View>
     </View>
   );
