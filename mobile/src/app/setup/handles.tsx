@@ -34,7 +34,7 @@ export default function PaymentHandles() {
   }
 
   return (
-    <Screen
+    <Screen nav={false}
       maxWidth={HT.maxWidth.form}
       footer={
         <View style={{ gap: 4 }}>

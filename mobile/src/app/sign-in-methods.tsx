@@ -3,8 +3,8 @@ import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, View } from 'react-native';
 
-import { BackIcon, CheckIcon } from '@/components/icons';
-import { Button, Card, ErrorNote, Field, IconButton, Screen, T } from '@/components/ui';
+import { CheckIcon } from '@/components/icons';
+import { Button, Card, ErrorNote, Field, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { api, ApiError, type User } from '@/lib/api';
 import { finishLink, GloflyError, gloflyAvailable, openGlofly } from '@/lib/glofly';
@@ -143,10 +143,7 @@ export default function SignInMethods() {
 
   return (
     <Screen maxWidth={HT.maxWidth.form}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
-        <IconButton label="Back" onPress={() => goBack('/you' as Href)}><BackIcon /></IconButton>
-        <T v="heading" accessibilityRole="header" style={{ fontSize: 18 }}>Sign-in methods</T>
-      </View>
+      <PageHeader title="Sign-in methods" onBack={() => goBack('/you' as Href)} />
       <View style={{ gap: 18 }}>
         <T v="muted">Any of these signs you in to the same account. Adding a second one means you can still get in if you change your number or email.</T>
 

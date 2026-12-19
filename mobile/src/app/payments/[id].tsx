@@ -2,8 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { BackIcon } from '@/components/icons';
-import { Button, Card, ErrorNote, Field, IconButton, Money, Screen, T } from '@/components/ui';
+
+import { Button, Card, ErrorNote, Field, Money, PageHeader, Screen, T } from '@/components/ui';
 import { LoadState } from '@/components/load-state';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
@@ -54,7 +54,7 @@ export default function PaymentDetail() {
   return (
     <Screen maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
-        <IconButton label="Back" onPress={() => goBack()}><BackIcon /></IconButton>
+        <PageHeader title="Payment" onBack={() => goBack()} />
         <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 26 }}>
           <T v="muted">{name(p.from_member_id)} paid {name(p.to_member_id) === 'You' ? 'you' : name(p.to_member_id)} · {METHOD[p.method] ?? p.method}</T>
           <Money cents={p.amount_cents} size={44} />

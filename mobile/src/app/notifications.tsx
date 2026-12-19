@@ -2,8 +2,8 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { BackIcon } from '@/components/icons';
-import { Card, IconButton, Screen, T } from '@/components/ui';
+
+import { Card, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useLive } from '@/lib/live';
 import { api, type NotificationItem } from '@/lib/api';
@@ -24,8 +24,7 @@ export default function Notifications() {
   return (
     <Screen maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
-        <IconButton label="Back" onPress={() => goBack()}><BackIcon /></IconButton>
-        <T v="display" accessibilityRole="header">Notifications</T>
+        <PageHeader title="Notifications" onBack={() => goBack()} />
         <Card style={{ paddingVertical: 4 }}>
           {items && items.length === 0 ? <T v="muted" style={{ paddingVertical: 20, textAlign: 'center' }}>Nothing yet. When someone adds an expense with you in it, you'll see it here.</T> : null}
           {(items ?? []).map((n, i, arr) => (

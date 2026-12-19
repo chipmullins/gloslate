@@ -5,8 +5,8 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { FullScreenLoader } from '@/components/bunny-loader';
 import { ConfirmPayments } from '@/components/confirm-payments';
-import { BackIcon, CheckIcon, CopyIcon, SendIcon } from '@/components/icons';
-import { Avatar, Button, Card, ErrorNote, Field, IconButton, Money, Screen, T } from '@/components/ui';
+import { CheckIcon, CopyIcon, SendIcon } from '@/components/icons';
+import { Avatar, Button, Card, ErrorNote, Field, Money, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
 import { api, ApiError, type Balance, type PayInfo, type Payment } from '@/lib/api';
@@ -130,10 +130,7 @@ export default function GroupSettle() {
 
   return (
     <Screen maxWidth={HT.maxWidth.form}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
-        <IconButton label="Back" onPress={() => goBack(`/group/${hid}` as Href)}><BackIcon /></IconButton>
-        <T v="heading" style={{ fontSize: 16 }} numberOfLines={1}>{group.name}</T>
-      </View>
+      <PageHeader title={group.name} onBack={() => goBack(`/group/${hid}` as Href)} />
       <View style={{ gap: 16 }}>
         <Card dark style={{ alignItems: 'center', gap: 8, paddingVertical: 24 }}>
           <Avatar name={otherName} index={otherIndex} />

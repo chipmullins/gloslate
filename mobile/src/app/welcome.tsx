@@ -104,7 +104,7 @@ export default function Welcome() {
   return (
     <NightSurface fireflies style={{ flex: 1 }}>
     <StatusBar style="light" />
-    <Screen maxWidth={wide ? 980 : HT.maxWidth.form} background="transparent">
+    <Screen nav={false} maxWidth={wide ? 980 : HT.maxWidth.form} background="transparent">
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', gap: wide ? 56 : 28, alignItems: wide ? 'center' : 'stretch',
         justifyContent: 'center', paddingVertical: wide ? 40 : 24 }}>
         <View style={{ flex: wide ? 1 : undefined, gap: 18, paddingTop: wide ? 0 : 36 }}>

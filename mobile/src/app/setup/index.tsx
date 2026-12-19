@@ -37,7 +37,7 @@ export default function WhoDoYouLiveWith() {
   }
 
   return (
-    <Screen maxWidth={HT.maxWidth.form} footer={<Button title="Continue" onPress={create} loading={busy} disabled={!canContinue} />}>
+    <Screen nav={false} maxWidth={HT.maxWidth.form} footer={<Button title="Continue" onPress={create} loading={busy} disabled={!canContinue} />}>
       <View style={{ gap: 22, paddingTop: 8 }}>
         <Steps total={3} current={1} />
         <View style={{ gap: 8 }}>

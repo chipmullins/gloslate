@@ -2,8 +2,8 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
-import { BackIcon, ChevronIcon } from '@/components/icons';
-import { Card, ErrorNote, IconButton, Screen, T } from '@/components/ui';
+import { ChevronIcon } from '@/components/icons';
+import { Card, ErrorNote, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { api, ApiError, type Household, type Member } from '@/lib/api';
 import { goBack } from '@/lib/nav';
@@ -14,10 +14,7 @@ import { toast } from '@/lib/toast';
 export function SettingsPage({ title, error, children }: { title: string; error?: string | null; children: ReactNode }) {
   return (
     <Screen maxWidth={HT.maxWidth.form}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52 }}>
-        <IconButton label="Back" onPress={() => goBack('/you' as Href)}><BackIcon /></IconButton>
-        <T v="heading" accessibilityRole="header" style={{ fontSize: 18 }}>{title}</T>
-      </View>
+      <PageHeader title={title} onBack={() => goBack('/you' as Href)} />
       <View style={{ gap: 18, paddingTop: 4 }}>
         <ErrorNote message={error ?? null} />
         {children}

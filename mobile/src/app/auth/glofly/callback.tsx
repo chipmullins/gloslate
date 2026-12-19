@@ -55,7 +55,7 @@ export default function GloflyCallback() {
 
   if (!error) return <FullScreenLoader label="Signing you in…" />;
   return (
-    <Screen maxWidth={HT.maxWidth.form}>
+    <Screen nav={false} maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 16, paddingTop: 48 }}>
         <T v="heading" accessibilityRole="header">Glofly sign-in didn’t finish</T>
         <ErrorNote message={error} />

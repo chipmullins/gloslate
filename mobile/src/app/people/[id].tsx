@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { FullScreenLoader } from '@/components/bunny-loader';
 import { BackIcon, CheckIcon, SendIcon } from '@/components/icons';
 import { RoundButton, StatCard } from '@/components/stat-card';
-import { Button, Card, ErrorNote, IconButton, Screen, T } from '@/components/ui';
+import { Button, Card, ErrorNote, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { api, ApiError, type PersonNet } from '@/lib/api';
 import { useLive } from '@/lib/live';
@@ -39,7 +39,7 @@ export default function PersonScreen() {
   if (!p) return error ? (
     <Screen>
       <View style={{ gap: 18 }}>
-        <IconButton label="Back" onPress={() => goBack('/groups' as Href)}><BackIcon /></IconButton>
+        <PageHeader onBack={() => goBack('/groups' as Href)} />
         <ErrorNote message={error} />
         <Button title="Try again" kind="secondary" onPress={load} />
       </View>

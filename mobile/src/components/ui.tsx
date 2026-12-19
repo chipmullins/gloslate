@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { forwardRef, useState, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -21,6 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ButtonBunny } from '@/components/bunny-hop';
+import { BackIcon } from '@/components/icons';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { formatCents } from '@/lib/money';
@@ -65,16 +66,27 @@ export function Money({ cents, size = 15, color = HT.color.ink, sign, style }: {
 // ---------- Layout ----------
 
 /**
+ * The website's top nav, for pages opened from a tab (notifications, a statement,
+ * settings…), so they look like the tabs. The root layout provides it while
+ * someone is signed in; this file doesn't import it (it uses these components).
+ */
+export const PageNav = createContext<ReactNode>(null);
+
+/**
  * Safe-area screen with the Gloslate ground. Content is centered and capped so
  * it never stretches edge-to-edge on iPad / tablets / unfolded foldables.
+ * On the website at computer width it sits under the same top nav as the tabs
+ * (`nav={false}` for sign-in and setup steps).
  */
-export function Screen({ children, scroll = true, maxWidth = HT.maxWidth.content, footer, background = HT.color.ground }: {
-  children: ReactNode; scroll?: boolean; maxWidth?: number; footer?: ReactNode; background?: string;
+export function Screen({ children, scroll = true, maxWidth = HT.maxWidth.content, footer, background = HT.color.ground, nav = true }: {
+  children: ReactNode; scroll?: boolean; maxWidth?: number; footer?: ReactNode; background?: string; nav?: boolean;
 }) {
-  const { gutter } = useLayout();
+  const { gutter, desktop } = useLayout();
+  const topNav = useContext(PageNav);
   const inner = <View style={{ width: '100%', maxWidth, alignSelf: 'center', paddingHorizontal: gutter, flexGrow: 1 }}>{children}</View>;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: background }} edges={['top', 'left', 'right', 'bottom']}>
+      {nav && desktop ? topNav : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {scroll ? (
           <ScrollView contentContainerStyle={{ paddingTop: 12, paddingBottom: 32, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
@@ -268,6 +280,17 @@ export function Avatar({ name, index = 0, size = 44, photo }: { name: string; in
       importantForAccessibility="no"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
       <Text style={{ fontFamily: HT.font.displayBold, fontSize: size * 0.36, color: c.fg }}>{(name.trim()[0] ?? '?').toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** Back and the page's name, the same on every page opened from a tab. */
+export function PageHeader({ title, onBack, right }: { title?: string; onBack: () => void; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52 }}>
+      <IconButton label="Back" onPress={onBack}><BackIcon /></IconButton>
+      {title ? <T v="heading" accessibilityRole="header" numberOfLines={1} style={{ fontSize: 18, flex: 1 }}>{title}</T> : <View style={{ flex: 1 }} />}
+      {right}
     </View>
   );
 }

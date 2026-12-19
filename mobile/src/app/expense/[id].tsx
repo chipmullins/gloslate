@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
 import { shortDate } from '@/components/expense-row';
-import { BackIcon, FlagIcon, PencilIcon, TrashIcon } from '@/components/icons';
-import { Avatar, Button, Card, ErrorNote, Field, IconButton, Money, Screen, T } from '@/components/ui';
+import { FlagIcon, PencilIcon, TrashIcon } from '@/components/icons';
+import { Avatar, Button, Card, ErrorNote, Field, Money, PageHeader, Screen, T } from '@/components/ui';
 import { LoadState } from '@/components/load-state';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
@@ -150,7 +150,7 @@ export default function ExpenseDetail() {
   return (
     <Screen maxWidth={wide ? 980 : HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
-        <IconButton label="Back" onPress={() => goBack()}><BackIcon /></IconButton>
+        <PageHeader title="Expense" onBack={() => goBack()} />
         <ErrorNote message={error} />
         {wide ? (
           <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>

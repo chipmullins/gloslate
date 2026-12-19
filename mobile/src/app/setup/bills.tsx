@@ -50,7 +50,7 @@ export default function SetupBills() {
   }
 
   return (
-    <Screen maxWidth={HT.maxWidth.form} footer={
+    <Screen nav={false} maxWidth={HT.maxWidth.form} footer={
       <View style={{ gap: 4 }}>
         <Button title={picked.length ? 'Continue' : 'Skip for now'} kind={picked.length ? 'primary' : 'secondary'} onPress={picked.length ? save : next} loading={busy} disabled={!!picked.length && !ready} />
       </View>

@@ -53,7 +53,7 @@ export default function Code() {
   }
 
   return (
-    <Screen maxWidth={HT.maxWidth.form}>
+    <Screen nav={false} maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 24 }}>
         <IconButton label="Back" onPress={() => goBack('/welcome' as Href)}><BackIcon /></IconButton>
         <View style={{ gap: 8 }}>

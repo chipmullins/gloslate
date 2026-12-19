@@ -22,6 +22,8 @@ import { PausedScreen } from '@/components/paused-screen';
 import { OutboxSync } from '@/components/outbox-banner';
 import { CleanSlateWatch } from '@/components/clean-slate-watch';
 import { DemoBanner } from '@/components/demo-banner';
+import { PageNav } from '@/components/ui';
+import { WebTopNav } from '@/components/web-top-nav';
 import { SettledHost } from '@/components/settled-host';
 import { ToastHost } from '@/components/toast-host';
 import { FullScreenLoader } from '@/components/bunny-loader';
@@ -92,6 +94,7 @@ function Root() {
         {/* Pop-up screens are declared here, before they open: iOS can't switch a screen
             to modal after it has started presenting (doing it inside the screen crashed). */}
         <DemoBanner />
+        <PageNav.Provider value={user ? <WebTopNav /> : null}>
         <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: HT.color.ground }, animation: 'slide_from_right' }}>
           <Stack.Screen name="add" options={MODAL} />
@@ -102,6 +105,7 @@ function Root() {
           <Stack.Screen name="request-friend" options={MODAL} />
         </Stack>
         </View>
+        </PageNav.Provider>
         <ToastHost />
         <SettledHost />
         <CleanSlateWatch />

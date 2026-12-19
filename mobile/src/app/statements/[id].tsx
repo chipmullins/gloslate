@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { shortDate } from '@/components/expense-row';
-import { BackIcon, DownloadIcon } from '@/components/icons';
-import { Button, Card, ErrorNote, IconButton, Money, Screen, T } from '@/components/ui';
+import { DownloadIcon } from '@/components/icons';
+import { Button, Card, ErrorNote, Money, PageHeader, Screen, T } from '@/components/ui';
 import { LoadState } from '@/components/load-state';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -102,7 +102,7 @@ export default function StatementScreen() {
   return (
     <Screen maxWidth={wide ? 1000 : HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
-        <IconButton label="Back" onPress={() => goBack()}><BackIcon /></IconButton>
+        <PageHeader title={s ? `${s.title} statement` : 'Statement'} onBack={() => goBack()} />
         <ErrorNote message={error} />
         {wide ? (
           <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
