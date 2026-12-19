@@ -77,7 +77,9 @@ module V1
         members: h.members.order(:created_at).map { |m| m.as_api_json(viewer: me) },
         # Everyone's quickest way to settle up (groups show this as the plan).
         settle_plan: (h.simplified? ? h.settle_plan : h.debts).map { |d| { from_member_id: d.debtor, to_member_id: d.creditor, cents: d.cents } },
-        total_spent_cents: h.expenses.active.sum(:amount_cents)
+        total_spent_cents: h.expenses.active.sum(:amount_cents),
+        # Who paid for what, for the settle-up map and the paid-vs-share chart.
+        who_paid: Households::WhoPaid.call(h)
       )
     end
   end

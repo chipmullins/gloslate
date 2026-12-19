@@ -9,7 +9,7 @@ import { Button, Card, ErrorNote, PageHeader, Screen, T } from '@/components/ui'
 import { HT } from '@/constants/theme';
 import { api, ApiError, type PersonNet } from '@/lib/api';
 import { useLive } from '@/lib/live';
-import { formatCents } from '@/lib/money';
+import { formatCents, tabLabel } from '@/lib/money';
 import { goBack } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { celebrate } from '@/lib/celebrate';
@@ -98,11 +98,11 @@ export default function PersonScreen() {
           {p.tabs.map((t) => {
             const color = t.cents > 0 ? HT.color.owedToYou : t.cents < 0 ? HT.color.youOwe : HT.color.muted;
             return (
-              <Pressable key={t.household_id} accessibilityRole="button" accessibilityLabel={`${t.name}. ${t.cents > 0 ? `${name} owes you` : t.cents < 0 ? `You owe ${name}` : 'Square'} ${t.cents ? formatCents(Math.abs(t.cents)) : ''}`}
+              <Pressable key={t.household_id} accessibilityRole="button" accessibilityLabel={`${tabLabel(t.name, name)}. ${t.cents > 0 ? `${name} owes you` : t.cents < 0 ? `You owe ${name}` : 'Square'} ${t.cents ? formatCents(Math.abs(t.cents)) : ''}`}
                 onPress={() => router.push((t.kind === 'group' ? `/group/${t.household_id}` : '/home') as Href)}
                 style={({ pressed }) => ({ gap: 8, minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
                 <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-                  <T v="strong" numberOfLines={1} style={{ flex: 1, fontSize: 15.5 }}>{t.name}<T v="small" style={{ fontSize: 13.5, fontFamily: HT.font.medium }}>  · {t.kind === 'group' ? 'group' : 'your home'}</T></T>
+                  <T v="strong" numberOfLines={1} style={{ flex: 1, fontSize: 15.5 }}>{tabLabel(t.name, name)}{tabLabel(t.name, name) === t.name ? <T v="small" style={{ fontSize: 13.5, fontFamily: HT.font.medium }}>  · {t.kind === 'group' ? 'group' : 'your home'}</T> : null}</T>
                   <T style={{ fontFamily: HT.font.monoBold, fontSize: 15.5, color, fontVariant: ['tabular-nums'] }}>
                     {t.cents === 0 ? '$0.00' : `${t.cents > 0 ? '+' : '−'}${formatCents(Math.abs(t.cents))}`}
                   </T>

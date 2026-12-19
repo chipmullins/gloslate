@@ -127,6 +127,7 @@ export type Household = HouseholdSummary & {
   simplify_debts: boolean;
   statement_day: number;
   settle_plan: Transfer[];
+  who_paid?: import('@/components/settle-map').WhoPaidRow[];
   total_spent_cents: number;
 };
 

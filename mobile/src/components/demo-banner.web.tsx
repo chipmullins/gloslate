@@ -61,10 +61,10 @@ export function DemoBanner() {
             <HouseMark size={64} />
             <T v="title" accessibilityRole="header" style={{ textAlign: 'center' }}>Welcome to the demo</T>
             <T v="muted" style={{ textAlign: 'center' }}>
-              You're Sam. You share a place with {alex} and keep a tab with Jordan. It's all made up, just for you, and resets in 24 hours.
+              You're Sam. You share a place with {alex}, just got back from a lake weekend with four friends, and keep tabs with a few more. It's all made up, just for you, and resets in 24 hours.
             </T>
             <View style={{ alignSelf: 'stretch', gap: 8, paddingVertical: 2 }}>
-              {[`Confirm ${alex}'s payment to wipe the slate clean`, 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t) => (
+              {[`Confirm ${alex}'s payment to wipe the slate clean`, 'Open Lake weekend in Friends to see who paid for what', 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
                   <View style={{ marginTop: 3 }}><CheckIcon size={15} color={HT.color.owedToYou} /></View>
                   <T v="body" style={{ flex: 1, fontSize: 14.5 }}>{t}</T>

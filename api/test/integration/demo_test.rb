@@ -15,7 +15,8 @@ class DemoTest < ActionDispatch::IntegrationTest
   end
 
   def demo_home(user) = user.households.find_by!(kind: "home")
-  def friend_tab(user) = user.households.find_by!(kind: "group")
+  def friend_tab(user) = PaymentRequest.where(household: user.households).order(:created_at).last.household # Jordan's
+  def trip(user) = user.households.find_by!(name: "Lake weekend")
   def member(h, name) = h.members.find_by!(display_name: name)
 
   test "one call makes a signed-in demo user with a home and a friend" do
@@ -31,14 +32,49 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert json["onboarded_at"]
 
     get "/v1/households", headers: auth(res["token"])
-    assert_equal 2, json["data"].size
+    assert_equal 6, json["data"].size # home, the trip, four one-on-ones
 
     get "/v1/friends", headers: auth(res["token"])
-    assert_equal ["Jordan"], json["data"].map { _1["first_name"] }
+    assert_equal %w[Ava Jordan Marcus Priya], json["data"].map { _1["first_name"] }.sort
 
     user = User.find(res["user"]["id"])
     assert user.households.all?(&:demo?)
-    assert User.where(demo: true).count == 2 # Sam and the made-up Jordan
+    assert_equal 5, User.where(demo: true).count # Sam and the made-up Jordan, Priya, Ava, Marcus
+  end
+
+  test "the trip and the other friends add up to the cent" do
+    res = start_demo
+    user = User.find(res["user"]["id"])
+    t = trip(user)
+    assert_equal 5, t.members.count
+    assert_equal 12, t.expenses.active.count
+    assert_equal %w[equal exact percent shares], t.expenses.distinct.pluck(:split_kind).sort
+    t.expenses.each { |e| assert_equal e.amount_cents, e.shares.sum(:share_cents), e.description }
+    assert_equal 0, t.members.sum { t.net_position(_1) }
+    # Theo sat out the kayaks; only Maya and Ben rode back in Ben's car.
+    assert_not t.expenses.find_by!(description: "Kayaks").shares.exists?(member: member(t, "Theo"))
+    assert_equal [member(t, "Maya").id, member(t, "Ben").id].sort, t.expenses.find_by!(description: "Gas back (Ben's car)").shares.pluck(:member_id).sort
+    assert_equal 1, t.payments.counted.count
+    assert_equal 1, t.payments.pending.count
+
+    # who_paid agrees with the ledger: paid and shares both add up to what was spent, and nets match balances.
+    w = Households::WhoPaid.call(t)
+    spent = t.expenses.active.sum(:amount_cents)
+    assert_equal 190_380, spent # $1,903.80
+    assert_equal spent, w.sum { _1[:paid_cents] }
+    assert_equal spent, w.sum { _1[:share_cents] }
+    w.each { assert_equal t.net_position(Member.find(_1[:member_id])), _1[:net_cents] }
+    get "/v1/households/#{t.id}", headers: auth(res["token"])
+    assert_equal 5, json["data"]["who_paid"].size
+    assert_equal "Cabin rental", json["data"]["who_paid"].first["items"].first["description"]
+
+    tabs = user.households.where(kind: "group").where.not(id: t.id).to_h { |h| [h.members.where.not(user:).first.display_name, h] }
+    me_in = ->(h) { h.members.find_by!(user:) }
+    assert_equal(-5_580, tabs["Priya"].net_position(me_in.(tabs["Priya"]))) # you owe Priya: 120.00/2 - 8.40/2
+    assert_equal 725, tabs["Ava"].net_position(me_in.(tabs["Ava"]))
+    assert_equal 725, tabs["Ava"].payments.pending.sole.amount_cents # Ava marked it: waiting on you
+    assert_equal 0, tabs["Marcus"].net_position(me_in.(tabs["Marcus"])) # squared up
+    assert_equal 3_255, tabs["Jordan"].net_position(me_in.(tabs["Jordan"]))
   end
 
   test "the seed adds the oldest months first, so newest-added lists open on this month" do
@@ -123,7 +159,7 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert_equal 0, home.net_position(alex)
 
     tab = friend_tab(user)
-    me, jordan = tab.members.find_by!(user:), member(tab, "Jordan")
+    me, jordan = tab.members.find_by!(user:), tab.members.find_by!(user: User.find_by!(demo: true, first_name: "Jordan"))
     # Concert 96.00 (Sam) - dinner 54.30 (Jordan) + ride 23.40 (Sam), each split in half.
     assert_equal 3_255, tab.net_position(me)
     assert_equal(-3_255, tab.net_position(jordan))
@@ -189,7 +225,6 @@ class DemoTest < ActionDispatch::IntegrationTest
 
     # Things that stay inside the server still work: a request link and its public page.
     tab = friend_tab(user)
-    jordan = member(tab, "Jordan")
     post "/v1/households/#{tab.id}/expenses", headers: h,
          params: { amount_cents: 2_000, payer_id: tab.members.find_by!(user:).id, description: "Coffee", split_kind: "equal" }
     assert_response :created

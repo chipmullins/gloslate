@@ -28,3 +28,8 @@ export function parseCents(input: string): number | null {
   if (!m || (m[1] === '' && !m[2])) return null;
   return Number(m[1] || '0') * 100 + Number((m[2] ?? '').padEnd(2, '0'));
 }
+
+/** A one-on-one tab is stored as "Sam & Priya"; shown next to Priya's name, call it what it is. */
+export function tabLabel(tabName: string, them: string): string {
+  return / & /.test(tabName) && tabName.split(' & ').includes(them) ? 'Your tab together' : tabName;
+}

@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
-import { createContext, forwardRef, useContext, useState, type ReactNode } from 'react';
+import { createContext, forwardRef, useContext, useEffect, useState, type ReactNode } from 'react';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -104,23 +105,50 @@ export function Screen({ children, scroll = true, maxWidth = HT.maxWidth.content
 }
 
 /** Faint static amber "fireflies" for night surfaces (decorative; no motion, so nothing to reduce). */
-const FIREFLIES: { left: `${number}%`; top: `${number}%` }[] = [
-  { left: '84%', top: '12%' },
-  { left: '9%', top: '22%' },
-  { left: '73%', top: '58%' },
-  { left: '18%', top: '74%' },
+type Firefly = { left: `${number}%`; top: `${number}%`; size: number; period: number; delay: number };
+/** Each sparkle breathes on its own clock (periods and delays never line up), so the sky never pulses in unison. */
+const FIREFLIES: Firefly[] = [
+  { left: '84%', top: '12%', size: 5, period: 4300, delay: 0 },
+  { left: '9%', top: '22%', size: 5, period: 5900, delay: 1200 },
+  { left: '73%', top: '58%', size: 5, period: 3700, delay: 2500 },
+  { left: '18%', top: '74%', size: 5, period: 6700, delay: 600 },
+];
+/** A fuller sky for whole-screen night pages (the year recap). */
+const SKY: Firefly[] = [
+  ...FIREFLIES,
+  { left: '42%', top: '6%', size: 3, period: 5300, delay: 1900 },
+  { left: '61%', top: '31%', size: 4, period: 7300, delay: 300 },
+  { left: '31%', top: '44%', size: 3, period: 4700, delay: 3100 },
+  { left: '92%', top: '41%', size: 4, period: 6100, delay: 900 },
+  { left: '4%', top: '52%', size: 3, period: 5600, delay: 2200 },
+  { left: '52%', top: '83%', size: 5, period: 4100, delay: 1500 },
+  { left: '88%', top: '88%', size: 3, period: 6900, delay: 400 },
+  { left: '27%', top: '93%', size: 4, period: 5000, delay: 2800 },
+  { left: '67%', top: '9%', size: 3, period: 7900, delay: 3600 },
+  { left: '13%', top: '4%', size: 4, period: 6300, delay: 1700 },
 ];
 
-function Fireflies() {
+function Spark({ f }: { f: Firefly }) {
+  const reduce = useReducedMotion();
+  const glow = useSharedValue(0.5);
+  useEffect(() => {
+    if (reduce) { glow.value = 0.5; return; }
+    glow.value = withDelay(f.delay, withRepeat(withSequence(
+      withTiming(0.9, { duration: f.period / 2, easing: Easing.inOut(Easing.sin) }),
+      withTiming(0.15, { duration: f.period / 2, easing: Easing.inOut(Easing.sin) }),
+    ), -1));
+    return () => cancelAnimation(glow);
+  }, [reduce, f.delay, f.period, glow]);
+  const style = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ scale: 0.75 + glow.value * 0.45 }] }));
   return (
-    <>
-      {FIREFLIES.map((p, i) => (
-        <View key={i} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', left: p.left, top: p.top, width: 5, height: 5, borderRadius: 2.5, backgroundColor: HT.color.glow,
-            opacity: 0.5, shadowColor: HT.color.glow, shadowOpacity: 1, shadowRadius: 5, shadowOffset: { width: 0, height: 0 } }} />
-      ))}
-    </>
+    <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      style={[{ position: 'absolute', left: f.left, top: f.top, width: f.size, height: f.size, borderRadius: f.size / 2, backgroundColor: HT.color.glow,
+        shadowColor: HT.color.glow, shadowOpacity: 1, shadowRadius: f.size + 1, shadowOffset: { width: 0, height: 0 } }, style]} />
   );
+}
+
+function Fireflies({ many }: { many?: boolean }) {
+  return <>{(many ? SKY : FIREFLIES).map((f, i) => <Spark key={i} f={f} />)}</>;
 }
 
 /**
@@ -128,13 +156,13 @@ function Fireflies() {
  * radial-gradient(ellipse at 30% 0%, #4A2C5A, #2A1A33 55%, #140C18). Use it for every
  * dark/hero surface instead of a flat HT.color.darkCard background.
  */
-export function NightSurface({ children, style, fireflies }: { children?: ReactNode; style?: StyleProp<ViewStyle>; fireflies?: boolean }) {
+export function NightSurface({ children, style, fireflies }: { children?: ReactNode; style?: StyleProp<ViewStyle>; fireflies?: boolean | 'many' }) {
   const n = HT.color.night;
   return (
     <View style={[{ backgroundColor: n.base, overflow: 'hidden' }, style]}>
       <LinearGradient pointerEvents="none" colors={[n.top, n.base, n.edge]} locations={[0, 0.55, 1]}
         start={{ x: 0.15, y: 0 }} end={{ x: 0.85, y: 1 }} style={StyleSheet.absoluteFill} />
-      {fireflies ? <Fireflies /> : null}
+      {fireflies ? <Fireflies many={fireflies === 'many'} /> : null}
       {children}
     </View>
   );

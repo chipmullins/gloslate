@@ -1,7 +1,8 @@
 module Demo
   # Makes one visitor's demo: a throwaway user ("Sam"), a home with a made-up
-  # roommate (Alex) and a one-on-one tab with a made-up friend (Jordan), about a
-  # month of history, and a normal session token.
+  # roommate (Alex), a five-person trip (Lake weekend), one-on-one tabs with
+  # four made-up friends (Jordan, Priya, Ava, Marcus), a few months of history,
+  # and a normal session token.
   #
   # Everything goes through the same services the app uses (expenses, bills,
   # payments, requests, statements), so the balances are real ledger math.
@@ -20,7 +21,10 @@ module Demo
         friend = User.create!(demo: true, first_name: FRIEND, onboarded_at: Time.current)
 
         home(me_user, today)
-        friend_tab(me_user, friend, today)
+        trip(me_user, today)
+        more_friends(me_user, today)
+        friend_tab(me_user, friend, today) # last, so its request is the newest thing
+
         date_notifications(me_user, today)
 
         session, token = Session.issue!(user: me_user, **device.slice(:device_name, :platform, :app_version, :ip))
@@ -65,6 +69,75 @@ module Demo
       rest = -h.balance_for(alex)[:net_cents]
       Payments::Mark.call(household: h, actor: alex, from: alex, to: me, amount_cents: rest, method: "venmo", note: "The rest") if rest.positive?
       h
+    end
+
+    # A weekend away with four friends: lots of things paid by different people,
+    # split every way (cars, a +1 on the boat, kayaks Theo skipped, an
+    # itemized dinner), one payment to you confirmed and one between others
+    # still waiting. Everyone else is a made-up name (no account).
+    TRIP = %w[Maya Theo Nina Ben].freeze
+
+    def trip(me_user, today)
+      h = Households::Create.call(user: me_user, name: "Lake weekend", kind: "group", roommates: TRIP)
+      me = h.members.find_by!(user: me_user)
+      maya, theo, nina, ben = TRIP.map { |n| h.members.find_by!(display_name: n) }
+      all = [me, maya, theo, nina, ben]
+      d = today - 16
+      w = ->(pairs) { pairs.to_h { |m, v| [m, v] } }
+
+      spend(h, me, 64_000, "Cabin rental", "other", d, people: all)
+      spend(h, maya, 18_645, "Groceries for the weekend", "groceries", d, people: all)
+      spend(h, theo, 7_280, "Gas up (Theo's car)", "other", d, people: [me, theo, nina])
+      spend(h, nina, 30_000, "Boat rental", "other", d + 1, kind: "shares", weights: w.([[me, 1], [maya, 1], [theo, 1], [nina, 1], [ben, 2]]),
+                                                             note: "Ben brought a friend, so he's in for two")
+      spend(h, ben, 21_460, "Dinner at The Dock", "food", d + 1, kind: "exact",
+                              weights: w.([[me, 4_620], [maya, 3_890], [theo, 5_210], [nina, 4_140], [ben, 3_600]]))
+      spend(h, theo, 3_800, "Firewood + ice", "household", d + 1, people: all)
+      spend(h, me, 5_425, "Breakfast tacos", "food", d + 2, people: all)
+      spend(h, maya, 12_000, "Kayaks", "other", d + 2, kind: "percent", weights: w.([[me, 2_500], [maya, 2_500], [nina, 2_500], [ben, 2_500]]),
+                                                         note: "Theo sat this one out")
+      spend(h, nina, 9_630, "Drinks", "food", d + 2, people: all)
+      spend(h, me, 2_500, "Parking", "other", d + 3, people: all)
+      spend(h, theo, 8_800, "Trip T-shirts", "other", d + 3, kind: "exact", weights: w.([[me, 2_200], [theo, 2_200], [nina, 2_200], [ben, 2_200]]))
+      spend(h, ben, 6_840, "Gas back (Ben's car)", "other", d + 3, people: [maya, ben])
+
+      # Half of what someone owes you, confirmed; and a payment between two others, still waiting.
+      plan = h.settle_plan
+      if (to_me = plan.find { _1.creditor == me.id })
+        from = h.members.find(to_me.debtor)
+        Payments::Mark.call(household: h, actor: me, from:, to: me, amount_cents: to_me.cents / 2, method: "venmo", note: "Half now")
+      end
+      if (between = h.reload.settle_plan.find { _1.creditor != me.id && _1.debtor != me.id })
+        from, to = h.members.find(between.debtor), h.members.find(between.creditor)
+        Payments::Mark.call(household: h, actor: from, from:, to:, amount_cents: between.cents, method: "cashapp")
+      end
+      h
+    end
+
+    # More one-on-ones: one you owe, one who just marked a payment to you
+    # (waiting on you), and one already squared up.
+    def more_friends(me_user, today)
+      priya = friend_with(me_user, "Priya")
+      h, me, them = priya
+      spend(h, them, 12_000, "Concert tickets", "other", today - 9)
+      spend(h, me, 840, "Coffee", "food", today - 5)
+
+      h, me, them = friend_with(me_user, "Ava")
+      spend(h, them, 1_860, "Uber home", "other", today - 12)
+      spend(h, me, 3_310, "Lunch", "food", today - 6)
+      Payments::Mark.call(household: h, actor: them, from: them, to: me, amount_cents: -h.balance_for(them)[:net_cents], method: "zelle")
+
+      h, me, them = friend_with(me_user, "Marcus")
+      spend(h, me, 3_400, "Movie night", "other", today - 20)
+      spend(h, them, 2_400, "Pizza", "food", today - 19)
+      Payments::Mark.call(household: h, actor: me, from: them, to: me, amount_cents: -h.balance_for(them)[:net_cents], method: "venmo", note: "Squared up")
+    end
+
+    def friend_with(me_user, name)
+      friend = User.create!(demo: true, first_name: name, onboarded_at: Time.current)
+      Friendship.connect!(me_user, friend)
+      h = Households::StartWithFriend.call(user: me_user, friend:)
+      [h, h.members.find_by!(user: me_user), h.members.find_by!(user: friend)]
     end
 
     # Three earlier months of everyday spending, so Activity's insights have a
@@ -120,9 +193,11 @@ module Demo
       end
     end
 
-    def spend(h, payer, cents, description, category, spent_on, kind: "equal", weights: nil, note: nil)
+    # people: who's in (default everyone); a weighted split is for the people in its weights.
+    def spend(h, payer, cents, description, category, spent_on, kind: "equal", weights: nil, note: nil, people: nil)
       Expenses::Create.call(household: h, actor: payer, payer:, amount_cents: cents, description:, category:, spent_on:, note:,
-                            split_kind: kind, split_weights: weights&.transform_keys { _1.id.to_s })
+                            participants: people || weights&.keys, split_kind: kind,
+                            split_weights: weights&.transform_keys { _1.id.to_s })
     end
 
     def bill(h, payer, name:, cents:, due_day:, category:, today:)

@@ -14,7 +14,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { useLive } from '@/lib/live';
 import { api, ApiError, type Friend, type PersonNet, type HouseholdSummary } from '@/lib/api';
 import { shareLink } from '@/lib/share';
-import { formatCents } from '@/lib/money';
+import { formatCents, tabLabel } from '@/lib/money';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/lib/session';
 import { useWarmFocus } from '@/hooks/use-warm-focus';
@@ -228,7 +228,7 @@ export default function Friends() {
     const net = lead ? lead.net_cents : leadTab!.balance.net_cents;
     const name = lead ? lead.first_name : leadTab!.people?.[0] ?? leadTab!.name;
     const label = lead
-      ? lead.tab_count > 1 ? `Across ${lead.tab_count} tabs` : lead.tabs[0]?.kind === 'home' ? 'Your home' : lead.tabs[0]?.name ?? 'One tab'
+      ? lead.tab_count > 1 ? `Across ${lead.tab_count} tabs` : lead.tabs[0]?.kind === 'home' ? 'Your home' : lead.tabs[0] ? tabLabel(lead.tabs[0].name, lead.first_name) : 'One tab'
       : friendTabs.has(leadTab!.id) ? 'Friend' : 'One-on-one';
     const words = net > 0 ? `${name} owes you` : `You owe ${name}`;
     return (

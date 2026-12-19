@@ -9,6 +9,7 @@ import { ConfirmPayments } from '@/components/confirm-payments';
 import { ExpenseRow } from '@/components/expense-row';
 import { ArrowIcon } from '@/components/group-icons';
 import { PlusIcon, ShareIcon } from '@/components/icons';
+import { PaidVsShare, SettleMap, WhoPaidList } from '@/components/settle-map';
 import { Avatar, Button, Card, ErrorNote, Money, PageHeader, PageNav, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useHousehold } from '@/hooks/use-household';
@@ -33,6 +34,7 @@ export default function GroupScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const [pending, setPending] = useState<Payment[]>([]);
+  const [view, setView] = useState<'map' | 'chart'>('map');
 
   const loadPending = useCallback(() => {
     api<{ data: Payment[] }>(`/v1/households/${id}/payments?status=pending`).then((r) => setPending(r.data)).catch(() => {});
@@ -192,6 +194,76 @@ export default function GroupScreen() {
     </View>
   );
 
+  // Who paid for what: the map (or, one tap away, paid vs. fair share bars).
+  const rows = group.who_paid ?? [];
+  const mapPeople = group.members.map((m, i) => ({ id: m.id, name: m.first_name, index: i, photo: m.photo_url, you: m.id === me.id }));
+  // A one-on-one tab already says it all in one line: the map is for groups.
+  const showMap = rows.filter((r) => r.paid_cents > 0 || r.share_cents > 0).length >= 3 && group.total_spent_cents > 0;
+  const toggle = (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 3, borderRadius: 999, backgroundColor: '#FFFFFF14' }}>
+      {(['map', 'chart'] as const).map((k) => (
+        <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: view === k }} onPress={() => setView(k)}
+          style={({ pressed }) => ({ minHeight: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
+            backgroundColor: view === k ? HT.color.glow : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+          <T style={{ fontFamily: HT.font.bold, fontSize: 13, color: view === k ? '#241A23' : HT.color.onDarkText }}>{k === 'map' ? 'Map' : 'Chart'}</T>
+        </Pressable>
+      ))}
+    </View>
+  );
+  const whoPaid = showMap ? (
+    <View style={{ gap: 8 }}>
+      <T v="heading">Who paid for what</T>
+      {view === 'map' ? (
+        wide ? (
+          <Card dark fireflies style={{ padding: 0, overflow: 'hidden' }}>
+            <View style={{ flexDirection: 'row' }}>
+              <View style={{ flex: 7, padding: 22, gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <T v="small" style={{ color: HT.color.darkCardMuted }}>Bigger circle, more paid · arrows are who pays whom</T>
+                  {toggle}
+                </View>
+                <SettleMap rows={rows} plan={plan} people={mapPeople} height={rows.length > 3 ? 470 : 400} />
+              </View>
+              <View style={{ flex: 4, backgroundColor: HT.color.surface, padding: 22, gap: 14 }}>
+                <T v="strong" style={{ fontSize: 13, letterSpacing: 0.6, color: HT.color.muted }}>IN PLAIN WORDS</T>
+                <WhoPaidList rows={rows} people={mapPeople} />
+                {plan.length ? (
+                  <>
+                    <T v="strong" style={{ fontSize: 13, letterSpacing: 0.6, color: HT.color.muted, marginTop: 6 }}>TO SQUARE UP</T>
+                    {plan.map((t) => (
+                      <T key={`${t.from_member_id}-${t.to_member_id}`} style={{ fontSize: 14, color: HT.color.ink }}>
+                        <T v="strong" style={{ fontSize: 14 }}>{nameOf(t.from_member_id)}</T> {t.from_member_id === me.id ? 'pay' : 'pays'} <T v="strong" style={{ fontSize: 14 }}>{t.to_member_id === me.id ? 'you' : nameOf(t.to_member_id)}</T> <T style={{ fontFamily: HT.font.monoBold, fontSize: 14 }}>{formatCents(t.cents)}</T>
+                      </T>
+                    ))}
+                  </>
+                ) : <T v="muted">Everyone is square.</T>}
+              </View>
+            </View>
+          </Card>
+        ) : (
+          <>
+            <Card dark fireflies style={{ paddingHorizontal: 12, paddingTop: 14, paddingBottom: 6 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 6 }}>
+                <T v="small" style={{ color: HT.color.darkCardMuted, flex: 1 }}>Arrows are who pays whom</T>
+                {toggle}
+              </View>
+              <SettleMap compact rows={rows} plan={plan} people={mapPeople} height={rows.length > 3 ? 420 : 300} />
+            </Card>
+            <Card style={{ paddingVertical: 4 }}><WhoPaidList rows={rows} people={mapPeople} /></Card>
+          </>
+        )
+      ) : (
+        <Card style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <T v="strong">Paid vs. fair share</T>
+            <View style={{ backgroundColor: HT.color.brand, borderRadius: 999 }}>{toggle}</View>
+          </View>
+          <PaidVsShare rows={rows} people={mapPeople} />
+        </Card>
+      )}
+    </View>
+  ) : null;
+
   // Settled: it can come off the Friends list (it comes back if anything new is added).
   const canRemove = net === 0 && !pending.some((p) => p.from_member_id === me.id || p.to_member_id === me.id) && (items?.length ?? 0) > 0;
   const removeLink = canRemove ? (
@@ -213,13 +285,14 @@ export default function GroupScreen() {
         <View style={{ width: '100%', maxWidth: HT.maxWidth.content, alignSelf: 'center', paddingHorizontal: gutter, paddingTop: 8, gap: 18 }}>
           <PageHeader onBack={() => goBack('/groups' as Href)}
             title={group.members.filter((m) => !m.former).length === 2 ? group.members.find((m) => !m.you && !m.former)?.display_name ?? group.name : group.name} />
+          {wide ? whoPaid : null}
           {wide ? (
             <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
               <View style={{ flex: 5, gap: 18 }}>{summary}{settle}{people}{removeLink}</View>
               <View style={{ flex: 6 }}>{list}</View>
             </View>
           ) : (
-            <>{summary}{settle}{list}{people}{removeLink}</>
+            <>{summary}{whoPaid}{settle}{list}{people}{removeLink}</>
           )}
         </View>
       </ScrollView>
