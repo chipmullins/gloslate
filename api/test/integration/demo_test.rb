@@ -41,6 +41,15 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert User.where(demo: true).count == 2 # Sam and the made-up Jordan
   end
 
+  test "the demo is for the website only" do
+    %w[ios android].each do |platform|
+      post "/v1/demo", params: { platform: }
+      assert_response :forbidden
+    end
+    assert_equal 0, User.where(demo: true).count
+    start_demo # platform: web
+  end
+
   test "each visitor gets their own copy" do
     a = start_demo
     b = start_demo

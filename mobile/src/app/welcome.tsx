@@ -8,8 +8,8 @@ import { GloflyGlyph, HouseMark } from '@/components/icons';
 import { Button, ErrorNote, Field, NightSurface, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
-import { api, ApiError, demoEnded, type SignInResult } from '@/lib/api';
-import { startDemo } from '@/lib/demo';
+import { DemoEntry } from '@/components/demo-entry';
+import { api, ApiError, type SignInResult } from '@/lib/api';
 import { finishSignIn, GloflyError, gloflyAvailable, linkOfferMessage, openGlofly } from '@/lib/glofly';
 import { useSession } from '@/lib/session';
 
@@ -22,28 +22,11 @@ export default function Welcome() {
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [glofly, setGlofly] = useState(false);
   const [gloflyBusy, setGloflyBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
-  // A demo that just hit its 24 hours lands here; say so once.
-  const [ended] = useState(() => { const v = demoEnded.value; demoEnded.value = false; return v; });
-
-  async function tryDemo() {
-    setError(null);
-    setDemoBusy(true);
-    try {
-      await startDemo(signIn);
-      router.replace('/');
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Couldn't start the demo. Try again.");
-    } finally {
-      setDemoBusy(false);
-    }
-  }
 
   useEffect(() => {
     if (Platform.OS === 'ios') AppleAuthentication.isAvailableAsync().then(setAppleAvailable).catch(() => {});
     gloflyAvailable().then(setGlofly);
   }, []);
-
   async function withGlofly() {
     setError(null);
     setGloflyBusy(true);
@@ -162,15 +145,7 @@ export default function Welcome() {
           <ErrorNote message={error} />
           <Button title="Send me a code" onPress={sendCode} loading={busy} disabled={destination.trim().length < 5} />
           <T v="small" style={{ textAlign: 'center' }}>Gloslate never holds or moves your money.</T>
-          {Platform.OS === 'web' ? (
-            <View style={{ gap: 10, paddingTop: 4 }}>
-              <View style={{ height: 1, backgroundColor: HT.color.hairline }} />
-              {ended ? <T v="small" style={{ textAlign: 'center' }}>Your demo ended. Start a fresh one any time.</T> : null}
-              <Button title="Try the demo" kind="secondary" onPress={tryDemo} loading={demoBusy}
-                accessibilityLabel="Try the demo, no sign-up" />
-              <T v="small" style={{ textAlign: 'center' }}>No sign-up. A made-up home with a month of history, just for you.</T>
-            </View>
-          ) : null}
+          <DemoEntry onError={setError} />
         </View>
       </View>
     </Screen>

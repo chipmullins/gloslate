@@ -13,8 +13,8 @@ const BASE = Platform.OS === 'web' && !__DEV__
 const TOKEN_KEY = 'tabitat.session';
 
 
-/** Set when a demo's 24 hours are up, so the sign-in screen can say so. */
-export const demoEnded = { value: false };
+/** Why the server last signed you out, when it said (e.g. "demo_expired"), so sign-in can explain. */
+export const signOutReason: { code: string | null } = { code: null };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -80,7 +80,7 @@ export async function api<T = unknown>(
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (res.status === 503 && data.code === 'paused') paused.set({ message: data.message ?? data.error, since: data.since });
-  if (res.status === 401 && data.code === 'demo_expired') demoEnded.value = true;
+  if (res.status === 401 && data.code) signOutReason.code = data.code;
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'Something went wrong. Try again.');
   return data as T;
 }

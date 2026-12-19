@@ -13,7 +13,7 @@ Why things are the way they are, newest first.
 
 ## Dec 18, 2026: Try the demo
 
-- One click, no sign-up: "Try the demo" on the web sign-in screen, plus `app.gloslate.app/demo` for my portfolio. The phone apps don't get the button.
+- One click, no sign-up: "Try the demo" on the web sign-in screen, plus `app.gloslate.app/demo` for my portfolio. The demo is website-only and isn't built into the phone apps at all: its screens live in `.web.tsx` files (the iPhone and Android bundles get empty stand-ins), and the server refuses a demo asked for by the iOS or Android app.
 - `POST /v1/demo` makes a fresh demo user (Sam) with a home (Maple St, roommate Alex) and a one-on-one with a friend (Jordan), and returns a normal session. Every visitor gets their own copy, so nobody can see or wreck anyone else's.
 - The seed goes through the real services: rent and internet as bills, groceries and takeout split equal, percent, shares and exact, Alex's half of rent confirmed, the rest marked and waiting on you (confirming it squares the home), last month's statement, and a request sent to Jordan.
 - Demo users have no email, phone or provider, so they can't sign in again and nothing leaves the server: invites, adding friends, linking sign-in methods, codes and push are off with a friendly message. The session stops working after 24 hours.
@@ -143,6 +143,6 @@ Rails 8 API + Postgres + Solid Queue; Expo/TypeScript/expo-router; integer cents
 - [x] Step 13: live on AWS. Staging and production run on one EC2 server set up from CloudFormation (`docs/deploy.md`). It started as a t3.micro, but Rails needed more memory than that, so it's a t3.small now. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
 - [x] Sign in with Glofly built (Nov 7), switched on Nov 8 with live Glofly (docs/glofly-integration.md).
 - [x] "Try the demo" (Dec 18): a button on the web sign-in screen and `app.gloslate.app/demo`.
-- Tests: 259 Rails tests across 38 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
+- Tests: 260 Rails tests across 38 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
 - [x] Tested on real devices: Sign in with Apple, push delivery, widgets, Face ID and on-device receipt scanning.
 - [ ] The Google sign-in button needs its client IDs (`GOOGLE_CLIENT_IDS`).

@@ -9,6 +9,11 @@ module V1
 
     # POST /v1/demo { device_name?, platform? } => same shape as a sign-in
     def create
+      # The demo lives on the website (app.gloslate.app/demo), not in the phone apps.
+      if %w[ios android].include?(params[:platform].to_s)
+        return render(json: { error: "The demo is on the website: app.gloslate.app/demo" }, status: :forbidden)
+      end
+
       render json: Demo::Create.call(device: device_params), status: :created
     end
   end
