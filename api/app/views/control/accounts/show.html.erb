@@ -1,6 +1,7 @@
 <% u = @user %><% content_for :title, u.first_name.presence || "Account" %><% content_for :nav, "accounts" %>
 <% support = at_least?(:support) %>
 <div class="small"><a href="<%= control_accounts_path %>">Accounts</a> <span class="muted">/ <%= u.first_name %></span></div>
+<% if u.demo? %><p class="small muted">Demo visitor from "Try the demo". <%= u.demo_expired? ? "Ended" : "Ends" %> <%= local_time(u.demo_expires_at) %>. Not counted anywhere.</p><% end %>
 
 <section class="c-card night" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:20px">
   <span class="avatar big"><%= u.first_name.to_s[0] || "?" %></span>

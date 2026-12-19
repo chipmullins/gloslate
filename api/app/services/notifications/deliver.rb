@@ -16,6 +16,11 @@ module Notifications
 
       count = 0
       Notification.due(now).includes(:user).find_each do |n|
+        # Demo users stay in the app's list only: nothing leaves the server for them.
+        if n.user.demo?
+          n.update!(sent_at: now, skipped_reason: "demo")
+          next
+        end
         if (resume = quiet_until(n.user, now))
           n.update!(deliver_after: resume)
           next

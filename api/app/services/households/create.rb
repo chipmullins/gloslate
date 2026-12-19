@@ -21,7 +21,8 @@ module Households
 
       household = Household.transaction do
         # Groups settle the quickest way from the start: fewest payments.
-        h = Household.create!(name: @name, kind: @kind, simplify_debts: @kind == "group")
+        # Anything a demo user starts is demo data too, so it never mixes with real tabs.
+        h = Household.create!(name: @name, kind: @kind, simplify_debts: @kind == "group", demo: @user.demo?)
         me = h.members.create!(user: @user, display_name: @display_name, **@user.payment_handles, **@handles.compact_blank)
         @roommates.each { |n| h.members.create!(display_name: n) }
         LedgerEvent.record!(household: h, kind: "household.created", subject: h, actor: me,

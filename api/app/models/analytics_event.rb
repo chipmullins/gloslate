@@ -4,6 +4,8 @@ class AnalyticsEvent < ApplicationRecord
   validates :name, inclusion: { in: NAMES }
 
   def self.track(name, user: nil, household: nil, **props)
+    return if user&.demo? || household&.demo? # "Try the demo" stays out of the numbers
+
     create!(name:, user_id: user&.id, household_id: household&.id, props:)
   end
 end

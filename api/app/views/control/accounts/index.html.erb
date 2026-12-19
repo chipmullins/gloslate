@@ -17,7 +17,7 @@
         <span class="avatar"><%= u.first_name.to_s[0] || "?" %></span>
         <span class="grow"><span><%= [u.first_name.presence || "No name", u.last_name].compact.join(" ") %></span><span><%= [mask(u.phone), mask(u.email)].compact_blank.join(" · ").presence || "No email or phone (Apple/Google)" %> · joined <%= local_time(u.created_at, "%b %-d, %Y") %></span></span>
         <span class="muted small" style="min-width:80px;text-align:right"><%= ago(u.last_active_at) %></span>
-        <% if u.deleted? %><span class="pill plain">Deleted</span><% elsif u.locked? %><span class="pill bad">Locked</span><% elsif u.created_at > 7.days.ago %><span class="pill">New</span><% else %><span class="pill good">Active</span><% end %>
+        <% if u.demo? %><span class="pill plain"><%= u.demo_expired? ? "Demo, ended" : "Demo" %></span><% elsif u.deleted? %><span class="pill plain">Deleted</span><% elsif u.locked? %><span class="pill bad">Locked</span><% elsif u.created_at > 7.days.ago %><span class="pill">New</span><% else %><span class="pill good">Active</span><% end %>
       </a>
     <% end %>
     <% if @users.empty? %><p class="muted">Nobody matches.</p><% end %>

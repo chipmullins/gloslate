@@ -8,18 +8,20 @@ module Control
 
     FILTERS = {
       "all" => "All", "new" => "New this week", "active" => "Active today", "locked" => "Locked",
-      "quiet" => "No visit in 30 days", "deleted" => "Deleted"
+      "quiet" => "No visit in 30 days", "deleted" => "Deleted", "demo" => "Demo"
     }.freeze
 
     def index
       @filter = FILTERS.key?(params[:filter]) ? params[:filter] : "all"
+      # Demo visitors ("Try the demo") only show under the Demo filter.
       scope = case @filter
-              when "new" then User.active.where(created_at: 7.days.ago..)
-              when "active" then User.active.where(id: ActiveDay.where(day: ActiveDay.today).select(:user_id))
-              when "locked" then User.active.where.not(locked_at: nil)
-              when "quiet" then User.active.where("last_active_at IS NULL OR last_active_at < ?", 30.days.ago)
-              when "deleted" then User.where.not(deleted_at: nil)
-              else User.active
+              when "new" then User.real.active.where(created_at: 7.days.ago..)
+              when "active" then User.real.active.where(id: ActiveDay.where(day: ActiveDay.today).select(:user_id))
+              when "locked" then User.real.active.where.not(locked_at: nil)
+              when "quiet" then User.real.active.where("last_active_at IS NULL OR last_active_at < ?", 30.days.ago)
+              when "deleted" then User.real.where.not(deleted_at: nil)
+              when "demo" then User.where(demo: true)
+              else User.real.active
               end
       if (q = params[:q].to_s.strip).present?
         phone = Hometab::Phone.normalize(q)

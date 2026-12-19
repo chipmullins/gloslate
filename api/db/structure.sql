@@ -290,6 +290,7 @@ CREATE TABLE public.households (
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
     kind character varying DEFAULT 'home'::character varying NOT NULL,
+    demo boolean DEFAULT false NOT NULL,
     CONSTRAINT statement_day_range CHECK (((statement_day >= 1) AND (statement_day <= 28)))
 );
 
@@ -622,7 +623,8 @@ CREATE TABLE public.users (
     face_id_lock boolean DEFAULT false NOT NULL,
     friend_token character varying,
     onboarded_at timestamp(6) without time zone,
-    celebration_style character varying DEFAULT 'full'::character varying NOT NULL
+    celebration_style character varying DEFAULT 'full'::character varying NOT NULL,
+    demo boolean DEFAULT false NOT NULL
 );
 
 
@@ -1629,6 +1631,7 @@ ALTER TABLE ONLY public.expenses
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218190000'),
 ('20261113050000'),
 ('20261113040000'),
 ('20261111200000'),

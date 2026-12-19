@@ -2,6 +2,15 @@
 
 Why things are the way they are, newest first.
 
+## Dec 18, 2026: Try the demo
+
+- One click, no sign-up: "Try the demo" on the web sign-in screen, plus `app.gloslate.app/demo` for my portfolio. The phone apps don't get the button.
+- `POST /v1/demo` makes a fresh demo user (Sam) with a home (Maple St, roommate Alex) and a one-on-one with a friend (Jordan), and returns a normal session. Every visitor gets their own copy, so nobody can see or wreck anyone else's.
+- The seed goes through the real services: rent and internet as bills, groceries and takeout split equal, percent, shares and exact, Alex's half of rent confirmed, the rest marked and waiting on you (confirming it squares the home), last month's statement, and a request sent to Jordan.
+- Demo users have no email, phone or provider, so they can't sign in again and nothing leaves the server: invites, adding friends, linking sign-in methods, codes and push are off with a friendly message. The session stops working after 24 hours.
+- `users.demo` and `households.demo` keep demo data apart: real people can never join a demo tab or befriend a demo user, and the other way around (checked in the models, not just the controllers). Control, the admin API and every count leave it out; `active_days` and `analytics_events` never record it. Control has a Demo filter on Accounts and Tabs.
+- Limited to 5 demos an hour per IP (`rate_limit` name `demo`), and behind the kill switch like every `/v1` route. Expired demos stay in place (the ledger is append-only); purging them would be its own decision.
+
 ## Dec 7, 2026: payments in the ledger
 
 - Recent and Activity list payments alongside expenses ("You paid Cole $72.05 · Venmo · confirmed"), each with where the slate stood right after it. `GET /v1/households/:id/payment_log` (`Payments::Log`) replays the ledger up to each payment: expenses logged before it, earlier confirmed payments, then this one. Nothing is stored, so editing an older expense changes the replay.
@@ -124,6 +133,7 @@ Rails 8 API + Postgres + Solid Queue; Expo/TypeScript/expo-router; integer cents
 - [x] Steps 1–12 built (Nov 4, 2026): ledger engine, auth + admin realm, households/invites, expenses, bills, payments, requests + public pages, statements + exports, notifications + widgets, receipts (on-device OCR + itemizing), settings/Face ID/export/deletion. API ~100 tests, app typecheck + lint + tests in CI.
 - [x] Step 13: live on AWS. Staging and production run on one EC2 server set up from CloudFormation (`docs/deploy.md`). It started as a t3.micro, but Rails needed more memory than that, so it's a t3.small now. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
 - [x] Sign in with Glofly built (Nov 7), switched on Nov 8 with live Glofly (docs/glofly-integration.md).
-- Tests: 244 Rails tests across 36 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
+- [x] "Try the demo" (Dec 18): a button on the web sign-in screen and `app.gloslate.app/demo`.
+- Tests: 252 Rails tests across 37 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.
 - [x] Tested on real devices: Sign in with Apple, push delivery, widgets, Face ID and on-device receipt scanning.
 - [ ] The Google sign-in button needs its client IDs (`GOOGLE_CLIENT_IDS`).

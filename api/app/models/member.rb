@@ -10,6 +10,7 @@ class Member < ApplicationRecord
 
   validates :display_name, presence: true, length: { maximum: 40 }
   validate :household_not_full, on: :create
+  validate :demo_stays_apart, if: -> { user_id_changed? || household_id_changed? }
 
   scope :current, -> { where(left_at: nil) }
 
@@ -54,6 +55,15 @@ class Member < ApplicationRecord
     return if zelle_contact.match?(Auth::Destination::EMAIL) || zelle_contact.match?(/\A\+\d{8,15}\z/)
 
     errors.add(:zelle_contact, "should be the email or phone your bank uses for Zelle")
+  end
+
+  # A real person can never land in a demo household, and a demo user can't join a real one.
+  def demo_stays_apart
+    return unless user && household
+    return if user.demo? == household.demo?
+
+    errors.add(:base, user.demo? ? "You're in the demo, so you can't join a real tab. Sign up to use Gloslate for real." :
+                                   "That's a demo tab. It can't be joined.")
   end
 
   def household_not_full

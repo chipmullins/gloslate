@@ -2,6 +2,7 @@
 <% current = @members.select { _1.left_at.nil? } %>
 <% kind = t.group? ? (current.size <= 2 ? "One-on-one" : "Group") : "Home" %>
 <div class="small"><a href="<%= control_tabs_path %>">Tabs</a> <span class="muted">/ <%= t.name %></span></div>
+<% if t.demo? %><p class="small muted">Demo tab from "Try the demo". Made-up people, not counted anywhere.</p><% end %>
 <header class="c-head">
   <div class="grow">
     <span class="c-tag" style="color:var(--muted)"><%= kind.upcase %> · <%= current.size %> PEOPLE<%= " · FEWEST PAYMENTS ON" if t.simplified? %></span>

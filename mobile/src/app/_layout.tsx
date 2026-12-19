@@ -14,12 +14,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useNightStatusBar } from '@/lib/status-tone';
 import * as SystemUI from 'expo-system-ui';
 import { Fragment, useEffect, useRef } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PausedScreen } from '@/components/paused-screen';
 import { OutboxSync } from '@/components/outbox-banner';
 import { CleanSlateWatch } from '@/components/clean-slate-watch';
+import { DemoBanner } from '@/components/demo-banner';
 import { SettledHost } from '@/components/settled-host';
 import { ToastHost } from '@/components/toast-host';
 import { FullScreenLoader } from '@/components/bunny-loader';
@@ -89,6 +91,8 @@ function Root() {
         <Fragment key={scheme}>
         {/* Pop-up screens are declared here, before they open: iOS can't switch a screen
             to modal after it has started presenting (doing it inside the screen crashed). */}
+        <DemoBanner />
+        <View style={{ flex: 1 }}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: HT.color.ground }, animation: 'slide_from_right' }}>
           <Stack.Screen name="add" options={MODAL} />
           <Stack.Screen name="itemize" options={MODAL} />
@@ -97,6 +101,7 @@ function Root() {
           <Stack.Screen name="group/new" options={MODAL} />
           <Stack.Screen name="request-friend" options={MODAL} />
         </Stack>
+        </View>
         <ToastHost />
         <SettledHost />
         <CleanSlateWatch />

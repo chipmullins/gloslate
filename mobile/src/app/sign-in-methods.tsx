@@ -58,7 +58,7 @@ export default function SignInMethods() {
     setBusy(true);
     setError(null);
     try {
-      await api('/v1/auth/codes', { body: { destination: dest }, token: null });
+      await api('/v1/auth/codes', { body: { destination: dest } }); // signed in: lets the server turn this off for the demo
       setSentTo(dest);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Couldn't send a code.");

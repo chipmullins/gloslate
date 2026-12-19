@@ -3,6 +3,8 @@ class Expense < ApplicationRecord
   MAX_CENTS = 1_000_000_00 # $1M ceiling per item: stops absurd values and bigint overflow
 
   belongs_to :household
+  # Leaves out demo households ("Try the demo") from Control's counts.
+  scope :real, -> { where(household_id: Household.real.select(:id)) }
   belongs_to :payer, class_name: "Member"
   belongs_to :created_by, class_name: "Member"
   has_many :shares, class_name: "ExpenseShare", dependent: :destroy

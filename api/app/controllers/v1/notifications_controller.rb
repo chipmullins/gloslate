@@ -2,6 +2,7 @@ module V1
   class NotificationsController < BaseController
     rate_limit to: 6, within: 10.minutes, only: :test, name: "test_push", by: -> { current_user.id },
                with: -> { render json: { error: "That's a lot of tests. Try again in a few minutes." }, status: :too_many_requests }
+    not_in_demo "Notifications stay inside the app in the demo.", only: :test
 
     def index
       rows = current_user.notifications.order(created_at: :desc).limit(50)

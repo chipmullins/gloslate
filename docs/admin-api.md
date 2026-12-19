@@ -34,7 +34,7 @@ If password sign-in is ever added, `POST /admin/v1/users/:id/send_password_reset
 
 Read
 - `GET /admin/v1/dashboard`: signups, DAU/WAU/MAU, active households, expenses logged, requests sent, payments marked/confirmed, push delivery rate (day/week/month)
-- `GET /admin/v1/users?q=`: search by name, email, phone, id
+- `GET /admin/v1/users?q=`: search by name, email, phone, id (demo visitors are left out; `&demo=1` lists only them)
 - `GET /admin/v1/users/:id`: profile, identities, devices, sessions, households, last active
 - `GET /admin/v1/users/:id/activity`: recent events
 - `GET /admin/v1/households/:id`: members, bills, balances (computed), statements

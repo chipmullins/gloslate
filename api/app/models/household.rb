@@ -19,6 +19,7 @@ class Household < ApplicationRecord
   validate :usual_split_is_valid, if: -> { will_save_change_to_default_split_kind? || will_save_change_to_default_split_weights? }
 
   scope :homes, -> { where(kind: "home") }
+  scope :real, -> { where(demo: false) }
 
   # A home is people who live together (statements, bills, move-in/out); a
   # group is a trip, dinners or friends: no monthly cycle, settle up any time.

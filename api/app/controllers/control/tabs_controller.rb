@@ -5,7 +5,9 @@ module Control
   # and everything that happened. Read-only: staff can't change money.
   class TabsController < BaseController
     def index
-      scope = Household.order(updated_at: :desc)
+      # Demo households only show with ?demo=1.
+      @demo = params[:demo] == "1"
+      scope = Household.where(demo: @demo).order(updated_at: :desc)
       if (q = params[:q].to_s.strip).present?
         like = "%#{Household.sanitize_sql_like(q)}%"
         scope = scope.left_joins(:members).where("households.name ILIKE :like OR households.id::text = :q OR members.display_name ILIKE :like", like:, q:).distinct

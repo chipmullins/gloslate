@@ -4,6 +4,7 @@ module V1
   class FriendsController < BaseController
     TOO_MANY = -> { render json: { error: "Too many tries. Wait a minute and try again." }, status: :too_many_requests }
     rate_limit to: 20, within: 1.minute, only: %i[create preview], with: TOO_MANY, name: "friends"
+    not_in_demo "Adding friends is off in the demo. Sign up for real to add yours.", only: %i[create preview reset_link]
 
     # GET /v1/friends
     def index
@@ -13,7 +14,7 @@ module V1
 
     # GET /v1/friends/preview?token= — whose link is this?
     def preview
-      u = User.find_by(friend_token: params.require(:token).to_s, deleted_at: nil)
+      u = User.real.find_by(friend_token: params.require(:token).to_s, deleted_at: nil)
       raise ActiveRecord::RecordNotFound unless u
 
       render json: { data: { first_name: u.first_name, you: u.id == current_user.id,
@@ -22,7 +23,7 @@ module V1
 
     # POST /v1/friends { token }
     def create
-      u = User.find_by(friend_token: params.require(:token).to_s, deleted_at: nil)
+      u = User.real.find_by(friend_token: params.require(:token).to_s, deleted_at: nil)
       raise Hometab::Error, "That friend link doesn't work anymore. Ask for a new one." unless u
 
       Friendship.connect!(current_user, u)

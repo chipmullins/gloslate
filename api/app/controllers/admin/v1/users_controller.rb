@@ -8,7 +8,8 @@ module Admin
       before_action -> { require_role!(:support) }, except: %i[index show]
 
       def index
-        scope = User.order(created_at: :desc)
+        # Demo visitors only with ?demo=1 (same as Control's Demo filter).
+        scope = User.where(demo: params[:demo] == "1").order(created_at: :desc)
         if (q = params[:q].to_s.strip).present?
           phone = Hometab::Phone.normalize(q)
           scope = scope.where("users.email ILIKE :q OR users.first_name ILIKE :q OR users.last_name ILIKE :q OR users.id::text = :exact OR users.phone = :phone",

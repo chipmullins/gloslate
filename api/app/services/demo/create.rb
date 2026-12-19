@@ -1,0 +1,92 @@
+module Demo
+  # Makes one visitor's demo: a throwaway user ("Sam"), a home with a made-up
+  # roommate (Alex) and a one-on-one tab with a made-up friend (Jordan), about a
+  # month of history, and a normal session token.
+  #
+  # Everything goes through the same services the app uses (expenses, bills,
+  # payments, requests, statements), so the balances are real ledger math.
+  # Demo users have no email, phone or provider, so they can never sign in
+  # again, and nothing they do leaves the server (see V1::BaseController.not_in_demo).
+  module Create
+    VISITOR = "Sam"
+    ROOMMATE = "Alex"
+    FRIEND = "Jordan"
+
+    module_function
+
+    def call(device: {}, today: Date.current)
+      User.transaction do
+        me_user = User.create!(demo: true, first_name: VISITOR, onboarded_at: Time.current)
+        friend = User.create!(demo: true, first_name: FRIEND, onboarded_at: Time.current)
+
+        home(me_user, today)
+        friend_tab(me_user, friend, today)
+
+        session, token = Session.issue!(user: me_user, **device.slice(:device_name, :platform, :app_version, :ip))
+        { status: "signed_in", token:, session_id: session.id, new_user: true, user: me_user.as_api_json }
+      end
+    end
+
+    # Rent and internet as recurring bills, groceries and takeout split a few
+    # different ways, one payment confirmed, one waiting on you, and a statement.
+    def home(me_user, today)
+      h = Households::Create.call(user: me_user, name: "Maple St", roommates: [ROOMMATE])
+      me = h.members.find_by!(user: me_user)
+      alex = h.members.find_by!(display_name: ROOMMATE)
+
+      # Each bill posts once in the last month (the bill service decides the dates).
+      bill(h, me, name: "Rent", cents: 190_000, due_day: 1, category: "rent", today:)
+      bill(h, alex, name: "Internet", cents: 7_000, due_day: 12, category: "internet", today:)
+
+      spend(h, me, 8_437, "Kroger", "groceries", today - 27)
+      spend(h, me, 14_290, "Costco run", "groceries", today - 23, kind: "percent", weights: { me => 4_000, alex => 6_000 },
+                                                                    note: "Most of it was Alex's protein stuff")
+      spend(h, alex, 3_850, "Pizza night", "food", today - 19)
+      spend(h, me, 3_147, "Cleaning supplies", "household", today - 15, kind: "shares", weights: { me => 1, alex => 2 })
+      spend(h, alex, 6_712, "Trader Joe's", "groceries", today - 11)
+      spend(h, alex, 2_618, "Air filter + light bulbs", "household", today - 8, kind: "exact", weights: { me => 1_000, alex => 1_618 })
+      spend(h, me, 5_206, "Kroger", "groceries", today - 4)
+      spend(h, alex, 4_180, "Thai takeout", "food", today - 2)
+
+      # Alex paid their half of rent (you recorded it, so it's confirmed).
+      Payments::Mark.call(household: h, actor: me, from: alex, to: me, amount_cents: 95_000, method: "venmo", note: "Rent")
+
+      # Last month's statement, frozen like any other.
+      day = today - 2
+      day -= 1 while day.day > 28
+      h.update!(statement_day: day.day)
+      Statements::Generate.build(h, day << 1, day - 1)
+
+      # Alex says they paid the rest: waiting on you to confirm (that squares you up).
+      rest = -h.balance_for(alex)[:net_cents]
+      Payments::Mark.call(household: h, actor: alex, from: alex, to: me, amount_cents: rest, method: "venmo", note: "The rest") if rest.positive?
+      h
+    end
+
+    # A one-on-one with a friend: a few things between you and a request you sent.
+    def friend_tab(me_user, friend, today)
+      Friendship.connect!(me_user, friend)
+      h = Households::StartWithFriend.call(user: me_user, friend:)
+      me = h.members.find_by!(user: me_user)
+      them = h.members.find_by!(user: friend)
+
+      spend(h, me, 9_600, "Concert tickets", "other", today - 20)
+      spend(h, them, 5_430, "Dinner at Bella's", "food", today - 13)
+      spend(h, me, 2_340, "Ride home", "other", today - 6)
+      Requests::Create.call(household: h, requester: me, recipient: them) if Hometab::Switches.feature?("requests")
+      h
+    end
+
+    def spend(h, payer, cents, description, category, spent_on, kind: "equal", weights: nil, note: nil)
+      Expenses::Create.call(household: h, actor: payer, payer:, amount_cents: cents, description:, category:, spent_on:, note:,
+                            split_kind: kind, split_weights: weights&.transform_keys { _1.id.to_s })
+    end
+
+    def bill(h, payer, name:, cents:, due_day:, category:, today:)
+      b = Bills::Create.call(household: h, actor: payer, today: today - 30,
+                             attrs: { name:, kind: "fixed", amount_cents: cents, due_day:, category:, split_kind: "equal", payer: })
+      Bills::Tick.tick_bill(b, today)
+      b
+    end
+  end
+end

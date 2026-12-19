@@ -11,6 +11,7 @@ module V1
       # push_status: what the phone saw when registering (granted, denied, unsupported, error…).
       attrs = params.permit(:push_token, :app_version, :push_status, :push_error)
       attrs[:push_error] = attrs[:push_error].to_s.first(300) if attrs.key?(:push_error)
+      attrs.delete(:push_token) if current_user.demo? # no push for the demo
       current_session.update!(attrs)
       head :no_content
     end

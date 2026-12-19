@@ -12,6 +12,11 @@ module V1
 
     # POST /v1/auth/codes { destination }
     def request_code
+      # Adding an email or phone from the demo would send a real code: refuse it.
+      if Session.authenticate(bearer_token)&.user&.demo?
+        return render(json: { error: "Signing in with email or phone is off in the demo. Sign up for real to add one.", code: "demo" }, status: :forbidden)
+      end
+
       render json: Auth::RequestCode.call(destination: params.require(:destination), ip: request.remote_ip), status: :accepted
     end
 

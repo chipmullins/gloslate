@@ -4,6 +4,8 @@ module V1
     SLOW_DOWN = -> { render json: { error: "That's a lot at once. Try again in a bit." }, status: :too_many_requests }
     rate_limit to: 20, within: 1.hour, only: :create, name: "invite-create", by: -> { current_user.id }, with: SLOW_DOWN
     rate_limit to: 30, within: 1.minute, only: :show, name: "invite-show", with: SLOW_DOWN
+    not_in_demo "Invites are off in the demo. Sign up for real to invite your roommates.", only: :create
+    not_in_demo "You're in the demo, so you can't join a real tab. Sign up to use Gloslate for real.", only: :accept
 
     # POST /v1/households/:household_id/invites { member_id? }
     def create

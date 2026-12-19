@@ -4,6 +4,8 @@ A shared-expense tracker for roommates, friends and trips, with an iOS/Android/w
 
 Live at [gloslate.app](https://gloslate.app) (site) and [app.gloslate.app](https://app.gloslate.app) (web client). The iOS and Android apps are in testing.
 
+Want to look around without signing up? [Try the demo](https://app.gloslate.app/demo): it makes a made-up home and a friend with a month of history just for you, and it resets after 24 hours.
+
 ![Ruby on Rails 8](https://img.shields.io/badge/Ruby_on_Rails_8-CC0000?style=flat-square&logo=rubyonrails&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![React Native](https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![Expo SDK 58](https://img.shields.io/badge/Expo_SDK_58-000020?style=flat-square&logo=expo&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![AWS](https://img.shields.io/badge/AWS-232F3E?style=flat-square&logo=amazonwebservices&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
 ## Contents

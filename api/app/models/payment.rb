@@ -3,6 +3,8 @@ class Payment < ApplicationRecord
   METHODS = %w[venmo cashapp zelle cash other forgiven].freeze  # forgiven: balance cleared when someone leaves
 
   belongs_to :household
+  # Leaves out demo households ("Try the demo") from Control's counts.
+  scope :real, -> { where(household_id: Household.real.select(:id)) }
   belongs_to :from_member, class_name: "Member"
   belongs_to :to_member, class_name: "Member"
   belongs_to :recorded_by, class_name: "Member"

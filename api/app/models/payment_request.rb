@@ -3,6 +3,8 @@
 # breakdown only.
 class PaymentRequest < ApplicationRecord
   belongs_to :household
+  # Leaves out demo households ("Try the demo") from Control's counts.
+  scope :real, -> { where(household_id: Household.real.select(:id)) }
   belongs_to :requester, class_name: "Member"
   belongs_to :recipient, class_name: "Member"
 

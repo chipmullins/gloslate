@@ -2,6 +2,7 @@ module V1
   # Linking sign-in methods: confirm a link offer, add Apple/Google/Glofly, or
   # add an email/phone with a code.
   class IdentitiesController < BaseController
+    not_in_demo "Signing in with email, phone, Apple, Google or Glofly is off in the demo. Sign up for real to add one."
     def create
       identity =
         if params[:link_token].present?

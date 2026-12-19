@@ -13,6 +13,9 @@ const BASE = Platform.OS === 'web' && !__DEV__
 const TOKEN_KEY = 'tabitat.session';
 
 
+/** Set when a demo's 24 hours are up, so the sign-in screen can say so. */
+export const demoEnded = { value: false };
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -77,6 +80,7 @@ export async function api<T = unknown>(
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => ({}));
   if (res.status === 503 && data.code === 'paused') paused.set({ message: data.message ?? data.error, since: data.since });
+  if (res.status === 401 && data.code === 'demo_expired') demoEnded.value = true;
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'Something went wrong. Try again.');
   return data as T;
 }
@@ -145,6 +149,9 @@ export type User = {
   photo_url?: string | null;
   /** You signed in with Glofly and it has a photo you can use. */
   glofly_photo?: boolean;
+  /** "Try the demo": a throwaway account that ends at demo_expires_at. */
+  demo?: boolean;
+  demo_expires_at?: string | null;
   identities: { id: string; provider: string; email?: string | null; label?: string | null; added_at?: string; last_used_at?: string | null }[];
 };
 

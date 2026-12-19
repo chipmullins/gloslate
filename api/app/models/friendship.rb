@@ -1,6 +1,10 @@
 class Friendship < ApplicationRecord
   belongs_to :user
   belongs_to :friend, class_name: "User"
+  # Demo users only ever befriend other demo users (the made-up friend).
+  validate { errors.add(:base, "That friend link doesn't work anymore. Ask for a new one.") if user && friend && user.demo? != friend.demo? }
+
+  scope :real, -> { where(user_id: User.real.select(:id)) }
 
   # Both sides at once; already friends is fine.
   def self.connect!(a, b)

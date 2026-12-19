@@ -26,6 +26,14 @@ class User < ApplicationRecord
   validates :celebration_style, inclusion: { in: CELEBRATION_STYLES, message: "should be full, card or sheet" }
 
   scope :active, -> { where(deleted_at: nil) }
+  # Everything Control lists and counts. Demo users ("Try the demo") are kept apart.
+  scope :real, -> { where(demo: false) }
+
+  # A demo copy lasts a day, then its session stops working. There's no way to
+  # sign in to a demo user again (it has no email, phone or provider).
+  DEMO_TTL = 24.hours
+  def demo_expires_at = demo? ? created_at + DEMO_TTL : nil
+  def demo_expired?(now = Time.current) = demo? && now >= demo_expires_at
 
   # How people pay you, carried into each new tab you start or join so you
   # only type it once (from the most recent tab that has any).
@@ -61,6 +69,7 @@ class User < ApplicationRecord
   def as_api_json
     { id:, first_name:, last_name:, email:, phone:, time_zone:, quiet_start_hour:, quiet_end_hour:, face_id_lock:,
       notification_prefs:, onboarded_at:, celebration_style:, photo_url:, glofly_photo: glofly_picture_url.present?,
+      demo:, demo_expires_at:,
       identities: identities.order(:created_at).map { |i|
         { id: i.id, provider: i.provider, email: i.email,
           # What to show for it: the address or number (Apple may hide the email).
