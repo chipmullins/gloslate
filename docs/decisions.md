@@ -4,7 +4,9 @@ Why things are the way they are, newest first.
 
 ## Dec 18, 2026: portfolio polish
 
-- Demo banner gets a "What to try" guide (six steps: confirm Alex's payment, open Jordan's request page, add "Costco run", Activity's chart, last month's statement, Under the hood). It opens the first time and ticks steps off in that browser. `/v1/me` sends the demo's links as `demo_tour` (demo users only).
+- Onboarding asks for your first name before "I live with people" or "Just with friends" (Dec 19). Code sign-in doesn't give a name and the friends path never asked, which left nameless accounts that open to an empty "?" profile.
+
+- Demo banner: one line ("You're in a demo", Tips, Sign up for real) and a short welcome popup the first time (Dec 19: the six-step panel was too much up top).
 - Activity: spending by month (`GET /v1/households/:id/insights`). Everyday spending stacked by category, with rent, utilities and internet kept apart so rent doesn't flatten the chart; a headline for the category that moved most (last 30 days against the 30 before, only past 10% and $20); tap or hover a month for its breakdown, or show it as a table. Category colors are checked for color-blind separation in light and dark, and none of them is the glow, owed or owe color.
 - Add expense: type a name you've split unevenly before and it offers that split again (`GET .../expenses/suggest`), with the category. Skipped when someone in it has moved out.
 - `/under-the-hood` on the site: the money model (computed balances, the append-only trigger, integer cents, the split engine, never moving money), the stack and the demo. Linked from the footer, the README and the demo guide.

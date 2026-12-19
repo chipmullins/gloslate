@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GroupIcon } from '@/components/group-icons';
 import { ButtonBunny } from '@/components/bunny-loader';
 import { CheckIcon, ChevronIcon, HouseIcon, SendIcon } from '@/components/icons';
-import { Avatar, Button, Card, Money, T } from '@/components/ui';
+import { Avatar, Button, Card, Field, Money, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -91,14 +91,19 @@ export default function Onboarding() {
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setPage(Math.round(e.nativeEvent.contentOffset.x / pageWidth));
   const go = (i: number) => scroller.current?.scrollTo({ x: i * pageWidth, animated: true });
 
-  const { refresh } = useSession();
+  const { refresh, user } = useSession();
   const [busy, setBusy] = useState<'home' | 'friends' | null>(null);
+  // Sign-in with a code doesn't give us a name, and "Just with friends" never reached the step that asked,
+  // which left nameless accounts ("?"). Ask here, whichever way you go.
+  const needsName = !user?.first_name;
+  const [name, setName] = useState('');
+  const nameOk = !needsName || name.trim().length > 0;
 
   // Either way onboarding is done for this account (all devices); a home can be set up any time later.
   async function start(path: 'home' | 'friends') {
     setBusy(path);
     try {
-      await api('/v1/me', { method: 'PATCH', body: { onboarded: true } });
+      await api('/v1/me', { method: 'PATCH', body: needsName ? { onboarded: true, first_name: name.trim() } : { onboarded: true } });
       await refresh();
     } catch {
       // Not worth blocking on: worst case onboarding shows again next launch.
@@ -112,14 +117,18 @@ export default function Onboarding() {
     <View style={{ width: pageWidth, height: pageHeight || undefined, paddingHorizontal: 24, justifyContent: 'center', gap: 14 }}>
       <T v="display" accessibilityRole="header">How will you use Gloslate?</T>
       <T v="muted">Pick one to start. You can set up a home later, and use it with friends either way.</T>
+      {needsName ? (
+        <Field label="What should people call you?" value={name} onChangeText={setName} placeholder="Your first name"
+          autoComplete="given-name" textContentType="givenName" autoCapitalize="words" maxLength={40} returnKeyType="done" />
+      ) : null}
       {([
         { key: 'home', icon: <HouseIcon size={22} color={HT.color.brand} />, title: 'I live with people', sub: 'Set up your home: rent, bills, groceries' },
         { key: 'friends', icon: <GroupIcon size={22} color={HT.color.brand} />, title: 'Just with friends', sub: 'Settle up with someone, split a trip. No home needed' },
       ] as const).map((c) => (
         <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.sub}`} accessibilityState={{ busy: busy === c.key }}
-          disabled={!!busy} onPress={() => start(c.key)}
+          disabled={!!busy || !nameOk} onPress={() => start(c.key)}
           style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 80, paddingHorizontal: 16, borderRadius: HT.radius.card,
-            backgroundColor: HT.color.surface, borderWidth: 1, borderColor: HT.color.hairline, opacity: pressed || (busy && busy !== c.key) ? 0.6 : 1 })}>
+            backgroundColor: HT.color.surface, borderWidth: 1, borderColor: HT.color.hairline, opacity: !nameOk ? 0.45 : pressed || (busy && busy !== c.key) ? 0.6 : 1 })}>
           <View style={{ width: 44, height: 44, borderRadius: HT.radius.tile, backgroundColor: HT.color.brandTint, alignItems: 'center', justifyContent: 'center' }}>{c.icon}</View>
           <View style={{ flex: 1 }}>
             <T v="strong">{c.title}</T>
