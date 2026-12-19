@@ -1,4 +1,4 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -17,6 +17,7 @@ import { shareLink } from '@/lib/share';
 import { formatCents } from '@/lib/money';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/lib/session';
+import { useWarmFocus } from '@/hooks/use-warm-focus';
 
 /** Words for a balance: "Jordan owes you" / "You owe Jordan" / "Settled". */
 function balanceLine(g: HouseholdSummary, oneOnOne: boolean) {
@@ -55,7 +56,7 @@ export default function Friends() {
     api<{ data: Friend[]; link: string }>('/v1/friends').then((r) => { setFriends(r.data); setLink(r.link); }).catch(() => {});
     api<{ data: PersonNet[] }>('/v1/people').then((r) => setNetted(r.data)).catch(() => {});
   }, []);
-  useFocusEffect(useCallback(() => {
+  useWarmFocus(useCallback(() => {
     refresh().catch(() => {});
     loadFriends();
   }, [refresh, loadFriends]));

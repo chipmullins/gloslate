@@ -1,4 +1,4 @@
-import { router, useFocusEffect, usePathname, type Href } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { HT } from '@/constants/theme';
 import { api } from '@/lib/api';
 import { useLive } from '@/lib/live';
 import { useSession } from '@/lib/session';
+import { useWarmFocus } from '@/hooks/use-warm-focus';
 
 const TABS = [
   { href: '/home', label: 'Home' },
@@ -30,7 +31,7 @@ export function WebTopNav({ unread, bare, children }: { unread?: number; bare?: 
   const path = usePathname();
   // Home passes its own count; other tabs look it up so the bell badge shows everywhere.
   const [own, setOwn] = useState(0);
-  useFocusEffect(useCallback(() => {
+  useWarmFocus(useCallback(() => {
     if (unread !== undefined) return;
     api<{ unread: number }>('/v1/pulse').then((r) => setOwn(r.unread)).catch(() => {});
   }, [unread]));

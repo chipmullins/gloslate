@@ -1,4 +1,4 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import { api, CATEGORIES, type Expense, type Household, type PaymentLogRow, type StatementSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useWarmFocus } from '@/hooks/use-warm-focus';
 
 /** History (searchable by item, person, category) and monthly statements. */
 export default function Activity() {
@@ -71,7 +72,7 @@ export default function Activity() {
     }
   }, [id, q, category, person, year]);
 
-  useFocusEffect(useCallback(() => {
+  useWarmFocus(useCallback(() => {
     if (!id) return;
     api<{ data: Household }>(`/v1/households/${id}`).then((r) => setHome(r.data)).catch(() => {});
     api<{ data: StatementSummary[] }>(`/v1/households/${id}/statements`).then((r) => setStatements(r.data)).catch(() => {});

@@ -24,6 +24,7 @@ import { useSession } from '@/lib/session';
 import { toast } from '@/lib/toast';
 import { shareLink } from '@/lib/share';
 import { updateBalanceWidget } from '@/widgets/balance';
+import { useWarmFocus } from '@/hooks/use-warm-focus';
 
 function names(members: Member[]) {
   const others = members.filter((m) => !m.you && !m.former).map((m) => m.first_name);
@@ -99,7 +100,7 @@ export default function Home() {
     }
   }, [id, desktop]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useWarmFocus(useCallback(() => { load(); }, [load]));
   // The phone Home starts on the night sky: light status bar while it's showing, back to the app's own after.
   const nightTop = !desktop && !!home;
   useFocusEffect(useCallback(() => {

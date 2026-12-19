@@ -1,4 +1,4 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { api, type Bill, type BillCycle, type Household } from '@/lib/api';
 import { formatCents } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { useWarmFocus } from '@/hooks/use-warm-focus';
 
 export default function Bills() {
   const { households } = useSession();
@@ -36,7 +37,7 @@ export default function Bills() {
     setComing(b.coming_up);
     setHome(h.data);
   }, [id]);
-  useFocusEffect(useCallback(() => { load().catch(() => {}); }, [load]));
+  useWarmFocus(useCallback(() => { load().catch(() => {}); }, [load]));
 
   const nameOf = (mid: string) => { const m = home?.members.find((x) => x.id === mid); return m ? (m.you ? 'You' : m.first_name) : ''; };
   const needs = coming.filter((c) => c.status === 'waiting');

@@ -25,7 +25,10 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={desktop ? () => null : (props) => <PillTabBar {...props} tabs={tabs} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: HT.color.ground } }}>
+      // lazy: false builds every tab up front, so switching shows a page that's already drawn and loaded
+      // (on the website the first visit to a tab used to blank the whole screen, nav included, then flash
+      // its empty state before the data came in).
+      screenOptions={{ headerShown: false, lazy: false, sceneStyle: { backgroundColor: HT.color.ground } }}>
       <Tabs.Screen name="home" options={{ title: 'Home' }} />
       <Tabs.Screen name="groups" options={{ title: 'Friends' }} />
       <Tabs.Screen name="activity" options={{ title: 'Activity' }} />
