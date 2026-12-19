@@ -49,4 +49,13 @@ class SiteTest < ActionDispatch::IntegrationTest
     refute_includes body, "app-request-v2"
   end
 
+
+  test "every site page links to the web app's sign-in, and the home page to the demo" do
+    %w[/ /support /under-the-hood].each do |path|
+      get path
+      assert_select "header.site-nav a.login[href='https://app.gloslate.app']", text: "Log in"
+    end
+    get "/"
+    assert_select "a[href='https://app.gloslate.app/demo']"
+  end
 end
