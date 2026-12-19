@@ -35,6 +35,9 @@ module Demo
       me = h.members.find_by!(user: me_user)
       alex = h.members.find_by!(display_name: ROOMMATE)
 
+      # Oldest first: lists ordered by when things were added then read newest-first.
+      earlier_months(h, me, alex, today)
+
       # Each bill posts once in the last month (the bill service decides the dates).
       bill(h, me, name: "Rent", cents: 190_000, due_day: 1, category: "rent", today:)
       bill(h, alex, name: "Internet", cents: 7_000, due_day: 12, category: "internet", today:)
@@ -48,8 +51,6 @@ module Demo
       spend(h, alex, 2_618, "Air filter + light bulbs", "household", today - 8, kind: "exact", weights: { me => 1_000, alex => 1_618 })
       spend(h, me, 5_206, "Kroger", "groceries", today - 4)
       spend(h, alex, 4_180, "Thai takeout", "food", today - 2)
-
-      earlier_months(h, me, alex, today)
 
       # Alex paid their half of rent (you recorded it, so it's confirmed).
       Payments::Mark.call(household: h, actor: me, from: alex, to: me, amount_cents: 95_000, method: "venmo", note: "Rent")

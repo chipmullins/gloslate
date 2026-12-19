@@ -41,6 +41,13 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert User.where(demo: true).count == 2 # Sam and the made-up Jordan
   end
 
+  test "the seed adds the oldest months first, so newest-added lists open on this month" do
+    travel_back # the real clock: with time frozen every row would be added at the same instant
+    home = demo_home(User.find(start_demo["user"]["id"]))
+    newest = home.expenses.order(created_at: :desc).limit(5).pluck(:spent_on)
+    assert newest.all? { _1 >= Date.current - 31 }, newest.inspect
+  end
+
   test "the demo is for the website only" do
     %w[ios android].each do |platform|
       post "/v1/demo", params: { platform: }
