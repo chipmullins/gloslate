@@ -5,7 +5,7 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GroupIcon } from '@/components/group-icons';
-import { AddPersonIcon, CheckIcon, ChevronIcon, CloseIcon, PlusIcon, SearchIcon, SendIcon } from '@/components/icons';
+import { AddPersonIcon, ChevronIcon, CloseIcon, HouseMark, PlusIcon, SearchIcon, SendIcon } from '@/components/icons';
 import { Avatar, Button, Card, Money, T } from '@/components/ui';
 import { WebTopNav } from '@/components/web-top-nav';
 import { useTabBarInset } from '@/components/pill-tab-bar';
@@ -260,10 +260,14 @@ export default function Friends() {
           {balancesShown.length && crossShown.length ? <View style={{ height: 1, backgroundColor: HT.color.hairline }} /> : null}
           {balancesShown.map((g, i) => renderRow(g, i, balancesShown, true, friendTabs.has(g.id)))}
         </Card>
-      ) : lead || leadTab ? null : (
-        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 16 }}>
-          <CheckIcon size={18} color={HT.color.owedToYou} />
-          <T v="muted" style={{ flex: 1 }}>You're all square with everyone. New requests and anything waiting to confirm show up here.</T>
+      ) : (
+        // The empty slate: the bunny on its slate, also when the one open balance is already the big card above.
+        <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}>
+          <HouseMark size={72} />
+          <T v="strong" style={{ marginTop: 4, textAlign: 'center' }}>{lead || leadTab ? 'Nothing else on the slate' : 'Clean slate'}</T>
+          <T v="muted" style={{ textAlign: 'center', maxWidth: 340 }}>{lead || leadTab
+            ? "That's your only open balance. Everyone else is square."
+            : "You're all square with everyone. New requests and anything waiting to confirm show up here."}</T>
         </Card>
       )}
     </View>
