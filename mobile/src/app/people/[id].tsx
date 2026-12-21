@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { FullScreenLoader } from '@/components/bunny-loader';
-import { CheckIcon, SendIcon } from '@/components/icons';
+import { CheckIcon, PlusIcon, SendIcon } from '@/components/icons';
 import { StatCard } from '@/components/stat-card';
 import { Button, Card, ErrorNote, PageHeader, Screen, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
@@ -79,6 +79,8 @@ export default function PersonScreen() {
     } finally { setBusy(null); }
   }
 
+  // "Paid for Priya" goes on your tab together (or your home, if that's what you share).
+  const forTab = p.tabs.find((t) => t.kind === 'group' && tabLabel(t.name, name) !== t.name) ?? p.tabs[0] ?? null;
   const full = `${name}${p.last_initial ? ` ${p.last_initial}.` : ''}`;
   const biggest = Math.max(1, ...p.tabs.map((t) => Math.abs(t.cents)));
   const tabWord = `${p.tab_count} ${p.tab_count === 1 ? 'tab' : 'tabs'}`;
@@ -137,6 +139,13 @@ export default function PersonScreen() {
                 style={{ flex: 1, minHeight: 58, borderRadius: 18 }} />
             )}
           </View>
+        ) : null}
+
+        {forTab ? (
+          <Button kind="secondary" title={`Paid for ${name}`} icon={<PlusIcon size={18} color={HT.color.ink} />}
+            accessibilityLabel={`Add something you paid for ${name}. ${name} owes all of it.`}
+            onPress={() => router.push(`/add?${forTab.kind === 'group' ? `hid=${forTab.household_id}&` : ''}for=${forTab.member_id}` as Href)}
+            style={{ minHeight: 52, borderRadius: 18, borderColor: HT.color.hairline }} />
         ) : null}
 
         {p.to_confirm_cents ? (

@@ -20,6 +20,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { useLive } from '@/lib/live';
 import { api, ApiError, categoryLabel, type BillCycle, type Expense, type Household, type Member, type NotificationItem, type Payment, type PaymentLogRow } from '@/lib/api';
 import { formatCents } from '@/lib/money';
+import { startScan } from '@/lib/receipt-scan';
 import { useSession } from '@/lib/session';
 import { toast } from '@/lib/toast';
 import { shareLink } from '@/lib/share';
@@ -341,7 +342,7 @@ export default function Home() {
                       <T style={{ fontFamily: HT.font.semibold, fontSize: 14 }}>{p}</T>
                     </Pressable>
                   ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={() => router.push('/add' as Href)}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={() => startScan((text) => toast.show({ text }))}
                     style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: HT.color.chipBorder,
                       flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
                     <CameraIcon size={16} color={HT.color.brand} />
@@ -423,7 +424,7 @@ export default function Home() {
   );
   const squares = [
     square('Add', <PlusIcon size={20} color={HT.color.ink} />, () => router.push('/add' as Href), 'Add an expense'),
-    square('Scan', <CameraIcon size={20} color={HT.color.ink} />, () => router.push('/add' as Href), 'Scan a receipt'),
+    square('Scan', <CameraIcon size={20} color={HT.color.ink} />, () => startScan((text) => toast.show({ text })), 'Scan a receipt'),
     couple && partner ? square('Settle up', <SendIcon size={20} color={HT.color.ink} />, () => router.push(`/settle/${partner.id}` as Href), `Settle up with ${partner.first_name}`) : null,
     members < 5 ? square('Invite', <ShareIcon size={20} color={HT.color.ink} />, () => invite(), 'Invite a roommate') : null,
   ].filter(Boolean);

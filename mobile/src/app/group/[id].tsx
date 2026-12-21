@@ -114,6 +114,10 @@ export default function GroupScreen() {
     );
   };
 
+  // A one-on-one: one tap to add something you bought just for them.
+  const current = group.members.filter((m) => !m.former);
+  const friend = current.length === 2 ? current.find((m) => m.id !== me.id) ?? null : null;
+
   const summary = (
     <Card dark style={{ gap: 6, paddingVertical: 22 }}>
       <T v="strong" style={{ color: HT.color.darkCardMuted }}>{net === 0 ? "You're all settled" : net > 0 ? "You're owed" : 'You owe'}</T>
@@ -121,7 +125,13 @@ export default function GroupScreen() {
       <T v="small" style={{ color: HT.color.darkCardMuted }}>
         {formatCents(group.total_spent_cents)} spent · {group.members.filter((m) => !m.former).length} people
       </T>
-      <Button kind="onDark" title="Add what you paid" icon={<PlusIcon size={16} color="#FFFFFF" />} onPress={() => router.push(`/add?hid=${id}` as Href)} style={{ marginTop: 10 }} />
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 8, marginTop: 10 }}>
+        <Button kind="onDark" title="Add what you paid" icon={<PlusIcon size={16} color="#FFFFFF" />} onPress={() => router.push(`/add?hid=${id}` as Href)} style={wide ? { flex: 1 } : undefined} />
+        {friend ? (
+          <Button kind="onDark" title={`Paid for ${friend.first_name}`} accessibilityLabel={`Add something you paid for ${friend.first_name}. They owe all of it.`}
+            onPress={() => router.push(`/add?hid=${id}&for=${friend.id}` as Href)} style={wide ? { flex: 1 } : undefined} />
+        ) : null}
+      </View>
     </Card>
   );
 

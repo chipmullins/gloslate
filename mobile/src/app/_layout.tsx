@@ -22,6 +22,7 @@ import { PausedScreen } from '@/components/paused-screen';
 import { OutboxSync } from '@/components/outbox-banner';
 import { CleanSlateWatch } from '@/components/clean-slate-watch';
 import { DemoBanner } from '@/components/demo-banner';
+import { WebStyles } from '@/components/web-styles';
 import { PageNav } from '@/components/ui';
 import { WebTopNav } from '@/components/web-top-nav';
 import { SettledHost } from '@/components/settled-host';
@@ -93,6 +94,7 @@ function Root() {
         <Fragment key={scheme}>
         {/* Pop-up screens are declared here, before they open: iOS can't switch a screen
             to modal after it has started presenting (doing it inside the screen crashed). */}
+        <WebStyles />
         <DemoBanner key={user?.id ?? 'signed-out'} />
         <PageNav.Provider value={user ? <WebTopNav /> : null}>
         <View style={{ flex: 1 }}>

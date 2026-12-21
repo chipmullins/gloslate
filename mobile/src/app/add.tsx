@@ -14,7 +14,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { api, ApiError, CATEGORIES, uploadReceipt, type Expense, type Member } from '@/lib/api';
 import { isOffline, outbox } from '@/lib/outbox';
 import { receiptDraft } from '@/lib/draft';
-import { scanReceipt } from '@/lib/receipt-scan';
+import { pendingScan, scanReceipt, type ScanResult } from '@/lib/receipt-scan';
 import { centsFirst, formatCents, parseCents } from '@/lib/money';
 import { effectFor, equalSplit, newClientId } from '@/lib/split';
 import { toast } from '@/lib/toast';
@@ -46,7 +46,7 @@ const QUICK_PICKS = [
 ];
 
 export default function Add() {
-  const { id, hid, pick } = useLocalSearchParams<{ id?: string; hid?: string; pick?: string }>();
+  const { id, hid, pick, scanned, for: forId } = useLocalSearchParams<{ id?: string; hid?: string; pick?: string; scanned?: string; for?: string }>();
   // Quick add on the website's Home opens with a pick already chosen.
   const quick = QUICK_PICKS.find((p) => p.label === pick);
   const editing = !!id;
@@ -60,7 +60,8 @@ export default function Add() {
   // Several people paid: what each one put in, as typed.
   const [multi, setMulti] = useState(false);
   const [paid, setPaid] = useState<Record<string, string>>({});
-  const [included, setIncluded] = useState<string[] | null>(null);
+  // Opened from someone's page as "Paid for them": it's all theirs to start with.
+  const [included, setIncluded] = useState<string[] | null>(forId && !id ? [forId] : null);
   const [category, setCategory] = useState(quick?.category ?? 'food');
   const [description, setDescription] = useState(quick?.label ?? '');
   const [urgency, setUrgency] = useState<'tab' | 'soon'>('tab');
@@ -107,21 +108,24 @@ export default function Add() {
     setError(null);
     try {
       const r = await scanReceipt(source);
-      if (!r) return;
-      setPhotoUri(r.uri);
-      receiptDraft.set({ photoUri: r.uri, items: (r.parsed?.items ?? []).map((i) => ({ ...i, memberIds: [] })), taxCents: r.parsed?.taxCents ?? 0,
-        tipCents: r.parsed?.tipCents ?? 0, totalCents: r.parsed?.totalCents ?? null });
-      if (r.parsed?.totalCents) {
-        const t = r.parsed.totalCents;
-        setAmount(`${Math.floor(t / 100)}.${String(t % 100).padStart(2, '0')}`);
-      }
-      setScanItems(r.parsed?.items.length ?? 0);
-      if (!r.parsed) toast.show({ text: 'Photo attached. Type the total on the keypad.' });
-      // Items read off the receipt: go straight to picking which ones to split.
-      else if (r.parsed.items.length > 0) router.push(`/itemize?payerId=${payer}${hid ? `&hid=${hid}` : ''}` as Href);
+      if (r) applyScan(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't scan that receipt.");
     }
+  }
+
+  function applyScan(r: ScanResult) {
+    setPhotoUri(r.uri);
+    receiptDraft.set({ photoUri: r.uri, items: (r.parsed?.items ?? []).map((i) => ({ ...i, memberIds: [] })), taxCents: r.parsed?.taxCents ?? 0,
+      tipCents: r.parsed?.tipCents ?? 0, totalCents: r.parsed?.totalCents ?? null });
+    if (r.parsed?.totalCents) {
+      const t = r.parsed.totalCents;
+      setAmount(`${Math.floor(t / 100)}.${String(t % 100).padStart(2, '0')}`);
+    }
+    setScanItems(r.parsed?.items.length ?? 0);
+    if (!r.parsed) toast.show({ text: 'Photo attached. Type the total on the keypad.' });
+    // Items read off the receipt: go straight to picking which ones to split.
+    else if (r.parsed.items.length > 0) router.push(`/itemize?payerId=${payer}${hid ? `&hid=${hid}` : ''}` as Href);
   }
 
   const members: (Member & { index: number })[] = useMemo(
@@ -134,7 +138,18 @@ export default function Add() {
   // The biggest payer is the main one (they also take any odd cent), like the server.
   const mainPayer = multi ? members.reduce<string | null>((best, m) => (paidCents[m.id] > (best ? paidCents[best] : 0) ? m.id : best), null) : null;
   const payer = mainPayer ?? payerId ?? me?.id ?? '';
-  const ids = included ?? members.map((m) => m.id);
+
+  // Opened by a Scan button: the photo was taken already; use it once we know who paid.
+  const tookScan = useRef(false);
+  useEffect(() => {
+    if (!scanned || tookScan.current || !payer) return;
+    tookScan.current = true;
+    const r = pendingScan.take();
+    if (r) applyScan(r);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanned, payer]);
+  // Nobody owes themselves: "all for Alex" with Alex paying is just a normal split.
+  const ids = included && !(included.length === 1 && included[0] === payer) ? included : members.map((m) => m.id);
   const cents = parseCents(amount) ?? 0;
   const couple = members.length === 2;
 
@@ -320,6 +335,9 @@ export default function Add() {
   const people = others.length === 1 ? `You & ${others[0]}` : `${members.length} people`;
   const tabLabel = home.kind === 'group' && others.length === 1 ? people : `${home.kind === 'group' ? home.name : home.name || 'Home'} · ${people}`;
 
+  // Paid for someone else: they owe all of it (their lunch, their half of nothing).
+  const forOne = !multi && kind === 'equal' && ids.length === 1 && ids[0] !== payer ? members.find((m) => m.id === ids[0]) ?? null : null;
+
   const amountBlock = (
     <View style={{ gap: wide ? 22 : 14, paddingTop: wide ? 24 : 0 }}>
       <View style={{ backgroundColor: HT.color.surface, borderRadius: HT.radius.card, borderWidth: 1, borderColor: HT.color.hairline, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 14, gap: 6 }}>
@@ -329,7 +347,9 @@ export default function Add() {
           {formatCents(cents)}
         </Text>
         <T v="muted">
-          {kind === 'equal'
+          {forOne
+            ? `All for ${forOne.you ? 'you' : forOne.first_name}${cents ? ` · ${forOne.you ? 'you owe' : `${forOne.first_name} owes`} ${payer === me.id ? 'you ' : ''}${formatCents(cents)}` : ''}`
+            : kind === 'equal'
             ? ids.length === members.length ? `Split equally${cents ? ` · ${formatCents(perHead)} each` : ''}` : `Split between ${ids.length}${cents ? ` · ${formatCents(perHead)} each` : ''}`
             : `Split by ${kind === 'percent' ? 'percentage' : kind === 'exact' ? 'exact amounts' : 'shares'}`}
         </T>
@@ -395,6 +415,30 @@ export default function Add() {
       ) : null}
     </View>
   );
+
+  const forRow = !multi && members.length > 1 ? (
+    <View style={{ gap: 8 }}>
+      <T v="label">Who was it for?</T>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked: !forOne }} accessibilityLabel="Split it"
+          onPress={() => { setIncluded(null); setKind('equal'); }} style={({ pressed }) => ({ ...chip(!forOne), opacity: pressed ? 0.7 : 1 })}>
+          <T v="strong" style={{ fontSize: 13.5, color: chipText(!forOne) }}>Split it</T>
+        </Pressable>
+        {members.filter((m) => m.id !== payer).map((m) => {
+          const on = forOne?.id === m.id;
+          return (
+            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`All for ${m.you ? 'you' : m.first_name}`}
+              accessibilityHint={`${m.you ? 'You owe' : `${m.first_name} owes`} the whole amount`}
+              onPress={() => { if (on) setIncluded(null); else { setIncluded([m.id]); setKind('equal'); setItemization(null); } }}
+              style={({ pressed }) => ({ ...chip(on), flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 6, opacity: pressed ? 0.7 : 1 })}>
+              <Avatar photo={m.photo_url} name={m.first_name} index={m.index} size={24} />
+              <T v="strong" style={{ fontSize: 13.5, color: chipText(on) }}>All for {m.you ? 'you' : m.first_name}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  ) : null;
 
   const whoPaid = (
     <View style={{ gap: 8 }}>
@@ -531,7 +575,7 @@ export default function Add() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingBottom: 6 }}>
           <RoundButton label="Close" onPress={() => goBack((hid ? `/group/${hid}` : '/home') as Href)}><CloseIcon size={20} /></RoundButton>
           <T v="hero" accessibilityRole="header" style={{ flex: 1, fontSize: 30, lineHeight: 36 }} numberOfLines={1} adjustsFontSizeToFit>
-            {editing ? 'Edit expense' : home.kind === 'group' ? `Add to ${home.name}` : 'Add expense'}
+            {editing ? 'Edit expense' : home.kind === 'group' ? (others.length === 1 ? `Add with ${others[0]}` : `Add to ${home.name}`) : 'Add expense'}
           </T>
           {!editing ? (
             <Pressable accessibilityRole="button" accessibilityLabel={photoUri ? 'Retake receipt photo' : 'Scan a receipt'} onPress={() => scan('camera')}
@@ -551,6 +595,7 @@ export default function Add() {
               {amountBlock}
               {categories}
               {whoPaid}
+              {forRow}
               {urgencyRow}
               {showSplit ? splitPanel : null}
             </ScrollView>
@@ -564,6 +609,7 @@ export default function Add() {
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
               {amountBlock}
               {whoPaid}
+              {showSplit ? null : forRow}
               {showSplit ? splitPanel : categories}
               {showSplit ? null : urgencyRow}
             </ScrollView>
