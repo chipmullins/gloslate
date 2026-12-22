@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Modal, Pressable, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideInUp, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,6 +26,8 @@ function Later({ delay, reduce, style, children }: { delay: number; reduce: bool
 const STAY_MS: Record<CelebrationStyle, number> = { full: SCENE_MS + 3000, card: SCENE_MS + 1800, sheet: SCENE_MS + 2600 };
 
 /**
+ * Entrances glide and stop (no spring): a springy card overshot and bounced around the screen.
+ *
  * The clean slate moment, in the style the
  * person picked: A full screen (default), B a card at the top, C a bottom sheet.
  */
@@ -63,7 +65,7 @@ export function SettledHost() {
     return (
       <Modal transparent visible animationType="none" onRequestClose={close} statusBarTranslucent>
         <View style={{ flex: 1, alignItems: 'center', paddingTop: insets.top + 8, paddingHorizontal: 16 }} pointerEvents="box-none">
-          <Animated.View key={shown.n} entering={reduce ? FadeIn.duration(200) : SlideInUp.springify().damping(18)} exiting={FadeOut.duration(180)}
+          <Animated.View key={shown.n} entering={reduce ? FadeIn.duration(200) : SlideInUp.duration(420).easing(Easing.out(Easing.cubic))} exiting={FadeOut.duration(180)}
             style={{ width: '100%', maxWidth: 400 }}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${shown.title} ${shown.body ?? ''} Tap to close.`} onPress={close}>
               <NightSurface fireflies style={{ borderRadius: HT.radius.card, paddingVertical: 18, paddingHorizontal: 18, alignItems: 'center', gap: 4, overflow: 'hidden' }}>
@@ -86,7 +88,7 @@ export function SettledHost() {
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
             <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(180)} style={{ flex: 1, backgroundColor: 'rgba(20,12,24,0.5)' }} />
           </Pressable>
-          <Animated.View key={shown.n} entering={reduce ? FadeIn.duration(200) : SlideInDown.springify().damping(20)}
+          <Animated.View key={shown.n} entering={reduce ? FadeIn.duration(200) : SlideInDown.duration(460).easing(Easing.out(Easing.cubic))}
             style={{ width: '100%', maxWidth: 560, alignSelf: 'center' }}>
             <NightSurface fireflies style={{ borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 12, paddingHorizontal: 24,
               paddingBottom: insets.bottom + 24, alignItems: 'center', gap: 10 }}>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DemoGuide } from '@/components/demo-guide';
 import { CheckIcon, HouseMark } from '@/components/icons';
 import { Button, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
@@ -42,6 +43,7 @@ export function DemoBanner() {
   );
 
   return (
+    <>
     <View style={{ backgroundColor: HT.color.brandTint, borderBottomWidth: 1, borderBottomColor: HT.color.hairline, paddingTop: insets.top, paddingHorizontal: 16 }}>
       <View accessibilityRole="summary" style={{ width: '100%', maxWidth: HT.maxWidth.content, alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap',
         alignItems: 'center', justifyContent: 'center', columnGap: 14 }}>
@@ -77,5 +79,7 @@ export function DemoBanner() {
         </Pressable>
       </Modal>
     </View>
+      <DemoGuide user={user} hidden={open} />
+    </>
   );
 }

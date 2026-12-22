@@ -22,6 +22,8 @@ module Demo
 
         home(me_user, today)
         trip(me_user, today)
+        ski_trip(me_user, today)
+        book_club(me_user, today)
         more_friends(me_user, today)
         friend_tab(me_user, friend, today) # last, so its request is the newest thing
 
@@ -76,6 +78,8 @@ module Demo
     # itemized dinner), one payment to you confirmed and one between others
     # still waiting. Everyone else is a made-up name (no account).
     TRIP = %w[Maya Theo Nina Ben].freeze
+    SKI = %w[Dev Kai Rosa].freeze
+    BOOK = %w[Lena Omar Grace].freeze
 
     def trip(me_user, today)
       h = Households::Create.call(user: me_user, name: "Lake weekend", kind: "group", roommates: TRIP)
@@ -111,6 +115,39 @@ module Demo
         from, to = h.members.find(between.debtor), h.members.find(between.creditor)
         Payments::Mark.call(household: h, actor: from, from:, to:, amount_cents: between.cents, method: "cashapp")
       end
+      h
+    end
+
+    # A trip still coming up: deposits paid by different people, so it's lopsided
+    # until everyone chips in.
+    def ski_trip(me_user, today)
+      h = Households::Create.call(user: me_user, name: "Ski trip", kind: "group", roommates: SKI)
+      me = h.members.find_by!(user: me_user)
+      dev, kai, rosa = SKI.map { |n| h.members.find_by!(display_name: n) }
+      all = [me, dev, kai, rosa]
+      spend(h, dev, 88_000, "Condo deposit", "other", today - 21, people: all, note: "The rest is due at check-in")
+      spend(h, me, 47_600, "Lift tickets (4 × 2 days)", "other", today - 14, people: all)
+      spend(h, kai, 15_200, "Rental van deposit", "other", today - 10, people: all)
+      spend(h, rosa, 6_390, "Snacks for the drive", "groceries", today - 3, people: all)
+      spend(h, me, 12_000, "Kai's ski rental", "other", today - 2, people: [kai], note: "Paid for Kai, he'll pay me back")
+      h
+    end
+
+    # A group that's all squared up: the clean slate look.
+    def book_club(me_user, today)
+      h = Households::Create.call(user: me_user, name: "Book club", kind: "group", roommates: BOOK)
+      me = h.members.find_by!(user: me_user)
+      lena, omar, grace = BOOK.map { |n| h.members.find_by!(display_name: n) }
+      spend(h, lena, 4_260, "Wine + cheese", "food", today - 40)
+      spend(h, me, 3_150, "Snacks", "groceries", today - 33)
+      spend(h, omar, 5_880, "Pizza night", "food", today - 26)
+      spend(h, grace, 2_400, "Next month's book (4 copies)", "other", today - 20)
+      h.settle_plan.each do |t|
+        from, to = h.members.find(t.debtor), h.members.find(t.creditor)
+        Payments::Mark.call(household: h, actor: to, from:, to:, amount_cents: t.cents, method: "venmo") # recorded by who got it: confirmed
+      end
+      # Squared up weeks ago: its "recorded your $3.38" lines would only crowd the bell.
+      Notification.where(household: h).delete_all
       h
     end
 

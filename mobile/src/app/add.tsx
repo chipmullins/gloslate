@@ -1,9 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackIcon, CameraIcon, CheckIcon, CloseIcon, PencilIcon } from '@/components/icons';
+import { DONE_BAR, KeyboardDone } from '@/components/keyboard-done';
 import { applyKey, Keypad } from '@/components/keypad';
 import { Avatar, Button, ErrorNote, IconButton, PageNav, Screen, T } from '@/components/ui';
 import { RoundButton } from '@/components/stat-card';
@@ -367,7 +368,7 @@ export default function Add() {
           backgroundColor: HT.color.surface, borderWidth: 1.5, borderColor: description ? HT.color.ink : HT.color.hairline }}>
           <PencilIcon size={18} color={HT.color.muted} />
           <TextInput keyboardAppearance={HT.scheme} value={description} onChangeText={setDescription} placeholder="Add a name, like Costco run" placeholderTextColor={HT.color.faint}
-            accessibilityLabel="What was it" accessibilityLabelledBy="whatLabel" maxLength={60} returnKeyType="done"
+            accessibilityLabel="What was it" accessibilityLabelledBy="whatLabel" maxLength={60} returnKeyType="done" submitBehavior="blurAndSubmit"
             style={{ flex: 1, height: 48, paddingVertical: 0, fontFamily: HT.font.medium, fontSize: 16, color: HT.color.ink }} />
         </View>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -404,7 +405,7 @@ export default function Add() {
           <T v="strong" style={{ flex: 1 }}>{m.you ? 'You' : m.first_name}</T>
           <T v="muted">$</T>
           <TextInput keyboardAppearance={HT.scheme} value={paid[m.id] ?? ''} onChangeText={(t) => setPaid((cur) => ({ ...cur, [m.id]: centsFirst(t) }))}
-            keyboardType="number-pad" placeholder="0.00" placeholderTextColor={HT.color.faint}
+            keyboardType="number-pad" inputAccessoryViewID={DONE_BAR} placeholder="0.00" placeholderTextColor={HT.color.faint}
             accessibilityLabel={`What ${m.you ? 'you' : m.first_name} paid`}
             style={{ width: 110, height: 48, paddingVertical: 0, borderRadius: 12, borderWidth: 1, borderColor: HT.color.chipBorder, paddingHorizontal: 10,
               textAlign: 'right', fontFamily: HT.font.mono, fontSize: 16, color: HT.color.ink }} />
@@ -542,7 +543,7 @@ export default function Add() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 {kind === 'exact' ? <T v="muted">$</T> : null}
                 <TextInput keyboardAppearance={HT.scheme} value={inputs[m.id] ?? ''} onChangeText={(t) => setInputs((cur) => ({ ...cur, [m.id]: kind === 'exact' ? centsFirst(t) : t }))}
-                  keyboardType={kind === 'exact' ? 'number-pad' : 'decimal-pad'} placeholder={kind === 'shares' ? '1' : '0'} placeholderTextColor={HT.color.faint}
+                  keyboardType={kind === 'exact' ? 'number-pad' : 'decimal-pad'} inputAccessoryViewID={DONE_BAR} placeholder={kind === 'shares' ? '1' : '0'} placeholderTextColor={HT.color.faint}
                   accessibilityLabel={`${m.you ? 'Your' : `${m.first_name}'s`} ${kind === 'percent' ? 'percentage' : kind === 'exact' ? 'amount' : 'shares'}`}
                   style={{ width: 92, height: 48, paddingVertical: 0, borderRadius: 12, borderWidth: 1, borderColor: HT.color.chipBorder, paddingHorizontal: 10,
                     textAlign: 'right', fontFamily: HT.font.mono, fontSize: 16, color: HT.color.ink }} />
@@ -566,7 +567,8 @@ export default function Add() {
     </View>
   );
 
-  const keypad = <Keypad onKey={(k) => setAmount((v) => applyKey(v, k))} onClear={() => setAmount('')} compact={!wide} />;
+  // Using the on-screen keypad puts the phone keyboard away.
+  const keypad = <Keypad onKey={(k) => { Keyboard.dismiss(); setAmount((v) => applyKey(v, k)); }} onClear={() => { Keyboard.dismiss(); setAmount(''); }} compact={!wide} />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: HT.color.ground }} edges={['top', 'left', 'right', 'bottom']}>
@@ -589,9 +591,10 @@ export default function Add() {
           ) : null}
         </View>
 
+        <KeyboardDone />
         {wide ? (
           <View style={{ flex: 1, flexDirection: 'row', gap: 32, paddingBottom: 16 }}>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 22, paddingBottom: 16 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               {amountBlock}
               {categories}
               {whoPaid}
@@ -606,7 +609,7 @@ export default function Add() {
           </View>
         ) : (
           <View style={{ flex: 1, paddingBottom: 8 }}>
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 12 }} keyboardShouldPersistTaps="handled">
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingBottom: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive">
               {amountBlock}
               {whoPaid}
               {showSplit ? null : forRow}

@@ -2,7 +2,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { NotificationBell } from '@/components/confirm-payments';
+import { NotificationMenu } from '@/components/notification-menu';
 import { HouseMark, PlusIcon } from '@/components/icons';
 import { Avatar, NightSurface, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
@@ -79,7 +79,7 @@ export function WebTopNav({ unread, bare, children }: { unread?: number; bare?: 
           <PlusIcon size={16} color={HT.color.glow} />
           <T style={{ fontFamily: HT.font.bold, fontSize: 15, color: HT.color.onDarkText }}>Add</T>
         </Pressable>
-        <NotificationBell unread={count} onDark />
+        <NotificationMenu unread={count} onDark />
         <Pressable accessibilityRole="link" accessibilityLabel="You and settings" onPress={() => router.navigate('/you' as Href)}
           style={{ borderRadius: 24, borderWidth: 2, borderColor: onYou ? HT.color.glow : 'transparent', padding: 1 }}>
           <Avatar name={user?.first_name || '?'} size={40} photo={user?.photo_url} />

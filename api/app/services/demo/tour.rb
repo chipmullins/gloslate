@@ -14,7 +14,7 @@ module Demo
       # The request you sent (to Jordan): its tab is the one-on-one the guide opens.
       request = PaymentRequest.where(household: user.households.where(kind: "group")).order(:created_at).last
       tab = request&.household
-      trip = user.households.where(kind: "group").joins(:members).group("households.id").having("count(members.id) > 2").first
+      trip = user.households.where(kind: "group").joins(:members).group("households.id").having("count(members.id) > 2").order(:created_at).first
       {
         home_id: home.id,
         roommate_id: roommate&.id,

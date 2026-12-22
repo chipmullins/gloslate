@@ -32,7 +32,7 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert json["onboarded_at"]
 
     get "/v1/households", headers: auth(res["token"])
-    assert_equal 6, json["data"].size # home, the trip, four one-on-ones
+    assert_equal 8, json["data"].size # home, the lake trip, the ski trip, book club, four one-on-ones
 
     get "/v1/friends", headers: auth(res["token"])
     assert_equal %w[Ava Jordan Marcus Priya], json["data"].map { _1["first_name"] }.sort
@@ -68,13 +68,27 @@ class DemoTest < ActionDispatch::IntegrationTest
     assert_equal 5, json["data"]["who_paid"].size
     assert_equal "Cabin rental", json["data"]["who_paid"].first["items"].first["description"]
 
-    tabs = user.households.where(kind: "group").where.not(id: t.id).to_h { |h| [h.members.where.not(user:).first.display_name, h] }
+    tabs = user.households.where(kind: "group").select { _1.members.count == 2 }.to_h { |h| [h.members.where.not(user:).first.display_name, h] }
     me_in = ->(h) { h.members.find_by!(user:) }
     assert_equal(-5_580, tabs["Priya"].net_position(me_in.(tabs["Priya"]))) # you owe Priya: 120.00/2 - 8.40/2
     assert_equal 725, tabs["Ava"].net_position(me_in.(tabs["Ava"]))
     assert_equal 725, tabs["Ava"].payments.pending.sole.amount_cents # Ava marked it: waiting on you
     assert_equal 0, tabs["Marcus"].net_position(me_in.(tabs["Marcus"])) # squared up
     assert_equal 3_255, tabs["Jordan"].net_position(me_in.(tabs["Jordan"]))
+  end
+
+  test "the ski trip is lopsided and the book club is squared up" do
+    user = User.find(start_demo["user"]["id"])
+    ski = user.households.find_by!(name: "Ski trip")
+    assert_equal 4, ski.members.count
+    assert_equal 0, ski.members.sum { ski.net_position(_1) }
+    kai = ski.expenses.find_by!(description: "Kai's ski rental")
+    assert_equal [[member(ski, "Kai").id, 12_000]], kai.shares.pluck(:member_id, :share_cents) # paid for Kai: all his
+
+    book = user.households.find_by!(name: "Book club")
+    assert book.members.all? { book.net_position(_1).zero? }
+    assert book.payments.counted.any?
+    assert_not book.payments.pending.exists?
   end
 
   test "the seed adds the oldest months first, so newest-added lists open on this month" do

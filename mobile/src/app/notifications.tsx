@@ -1,44 +1,20 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { View } from 'react-native';
 
-
-import { Card, PageHeader, Screen, T } from '@/components/ui';
+import { NotificationRows, useNotifications } from '@/components/notification-list';
+import { Card, PageHeader, Screen } from '@/components/ui';
 import { HT } from '@/constants/theme';
-import { useLive } from '@/lib/live';
-import { api, type NotificationItem } from '@/lib/api';
 import { goBack } from '@/lib/nav';
 
+/** Phones get a page; on a computer the bell opens a dropdown (WebTopNav). Links to /notifications still land here. */
 export default function Notifications() {
-  const [items, setItems] = useState<NotificationItem[] | null>(null);
-
-  const load = useCallback(() => {
-    api<{ data: NotificationItem[] }>('/v1/notifications').then((r) => {
-      setItems(r.data);
-      if (r.data.some((n) => !n.read)) api('/v1/notifications/read', { body: {} }).catch(() => {});
-    }).catch(() => setItems((cur) => cur ?? []));
-  }, []);
+  const { items, load } = useNotifications();
   useFocusEffect(load);
-  useLive(load);
-
   return (
     <Screen maxWidth={HT.maxWidth.form}>
       <View style={{ gap: 18 }}>
         <PageHeader title="Notifications" onBack={() => goBack()} />
-        <Card style={{ paddingVertical: 4 }}>
-          {items && items.length === 0 ? <T v="muted" style={{ paddingVertical: 20, textAlign: 'center' }}>Nothing yet. When someone adds an expense with you in it, you'll see it here.</T> : null}
-          {(items ?? []).map((n, i, arr) => (
-            <Pressable key={n.id} accessibilityRole="button" disabled={!n.data.route} onPress={() => n.data.route && router.push(n.data.route as Href)}
-              style={{ flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: i < arr.length - 1 ? 1 : 0, borderBottomColor: HT.color.hairline }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 7, backgroundColor: n.read ? 'transparent' : HT.color.brand }} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <T v="strong">{n.title}</T>
-                <T v="muted">{n.body}</T>
-                <T v="small">{new Date(n.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</T>
-              </View>
-            </Pressable>
-          ))}
-        </Card>
+        <Card style={{ paddingVertical: 4 }}><NotificationRows items={items} /></Card>
       </View>
     </Screen>
   );
