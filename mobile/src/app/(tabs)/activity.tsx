@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, type Href, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,9 +16,11 @@ import { useLayout } from '@/hooks/use-layout';
 import { api, CATEGORIES, type Expense, type Household, type PaymentLogRow, type StatementSummary } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWarmFocus } from '@/hooks/use-warm-focus';
+import { markDemo } from '@/lib/demo-progress';
 
 /** History (searchable by item, person, category) and monthly statements. */
 export default function Activity() {
+  useFocusEffect(useCallback(() => markDemo('activity'), []));
   const { households } = useSession();
   const { wide, gutter, desktop } = useLayout();
   const tabInset = useTabBarInset();

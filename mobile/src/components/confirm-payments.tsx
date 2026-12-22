@@ -10,6 +10,7 @@ import { api, ApiError, type Balance, type NotificationItem, type Payment } from
 import { celebrateIfSettled } from '@/lib/celebrate';
 import { formatCents } from '@/lib/money';
 import { toast } from '@/lib/toast';
+import { markDemo } from '@/lib/demo-progress';
 
 /**
  * "Yes, it arrived": confirms a payment someone marked as sent to you, plays the
@@ -17,6 +18,7 @@ import { toast } from '@/lib/toast';
  */
 export async function confirmPayment(p: Pick<Payment, 'id' | 'from_member_id' | 'amount_cents'>, fromName: string) {
   const res = await api<{ balance?: Balance }>(`/v1/payments/${p.id}/confirm`, { body: {} });
+  markDemo('confirm');
   const played = celebrateIfSettled({ balance: res.balance, otherId: p.from_member_id, otherName: fromName, amountCents: p.amount_cents, key: p.id });
   if (!played) toast.show({ text: `Confirmed ${formatCents(p.amount_cents)} from ${fromName}` });
 }

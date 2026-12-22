@@ -11,6 +11,7 @@ import { useLayout } from '@/hooks/use-layout';
 import { api, ApiError } from '@/lib/api';
 import { downloadAndShare } from '@/lib/files';
 import { goBack } from '@/lib/nav';
+import { markDemo } from '@/lib/demo-progress';
 
 type Recap = {
   year: number; first_name: string;
@@ -50,6 +51,7 @@ function Stat({ n, label, sub, big }: { n: number; label: string; sub?: string |
 
 /** Your year on the slate. Never shows who paid more or who owes. */
 export default function YearRecap() {
+  useEffect(() => markDemo('recap'), []);
   const params = useLocalSearchParams<{ year?: string }>();
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(Number(params.year) || (new Date().getMonth() === 0 ? thisYear - 1 : thisYear));

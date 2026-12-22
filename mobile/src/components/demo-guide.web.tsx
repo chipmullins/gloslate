@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { CheckIcon, HouseMark } from '@/components/icons';
@@ -7,52 +7,59 @@ import { T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
 import type { User } from '@/lib/api';
+import { markDemo, trackDemo, useDemoDone, type DemoStep } from '@/lib/demo-progress';
 
-type Step = { key: string; label: string; href: string; match: (path: string) => boolean };
+type Step = { key: DemoStep; label: string; how: string; href: string };
 
 function steps(tour: NonNullable<User['demo_tour']>, alex: string): Step[] {
   const all: (Step | null)[] = [
-    tour.pending_payment_id ? { key: 'confirm', label: `Confirm ${alex}'s payment`, href: `/payments/${tour.pending_payment_id}`, match: (p) => p.startsWith('/payments/') } : null,
-    tour.trip_id ? { key: 'map', label: 'See who paid for what on the lake trip', href: `/group/${tour.trip_id}`, match: (p) => p === `/group/${tour.trip_id}` } : null,
-    tour.statement_id ? { key: 'statement', label: "Read last month's statement", href: `/statements/${tour.statement_id}`, match: (p) => p.startsWith('/statements/') } : null,
-    { key: 'add', label: 'Add something you paid for a friend', href: '/add', match: (p) => p === '/add' },
-    { key: 'activity', label: 'See where the money went', href: '/activity', match: (p) => p === '/activity' },
-    { key: 'bills', label: 'Check the bills coming up', href: '/bills', match: (p) => p === '/bills' },
-    { key: 'recap', label: 'Open your year on the slate', href: '/recap', match: (p) => p === '/recap' },
+    tour.pending_payment_id ? { key: 'confirm', label: `Confirm ${alex}'s payment`, how: 'Tap "Yes, I got it"', href: `/payments/${tour.pending_payment_id}` } : null,
+    tour.trip_id ? { key: 'chart', label: 'Switch the lake trip to Chart', how: 'Then back to Map', href: `/group/${tour.trip_id}` } : null,
+    { key: 'paid-for', label: 'Add something you paid for a friend', how: 'Pick "All for" someone', href: '/add' },
+    { key: 'settle', label: 'Settle up with someone', how: 'Open a person, tap I paid', href: '/groups' },
+    tour.statement_id ? { key: 'statement', label: "Open last month's statement", how: 'Every line, netted', href: `/statements/${tour.statement_id}` } : null,
+    { key: 'activity', label: 'See where the money went', how: 'Spending by category', href: '/activity' },
+    { key: 'recap', label: 'Open your year on the slate', how: 'A shareable recap', href: '/recap' },
   ];
-  return all.filter((s): s is Step => !!s);
+  return all.filter((st): st is Step => !!st);
 }
 
 const KEY = (id: string) => `gloslate.demoGuide.${id}`;
-type Saved = { done: string[]; open: boolean };
 /** Open on a computer; on a phone it starts as the pill so it doesn't cover the screen. */
-const load = (id: string, open: boolean): Saved => {
-  try { return { done: [], open, ...JSON.parse(globalThis.localStorage?.getItem(KEY(id)) ?? '{}') }; } catch { return { done: [], open }; }
+const loadOpen = (id: string, open: boolean): boolean => {
+  try { const v = globalThis.localStorage?.getItem(KEY(id)); return v === null || v === undefined ? open : JSON.parse(v).open ?? open; } catch { return open; }
 };
-const save = (id: string, s: Saved) => { try { globalThis.localStorage?.setItem(KEY(id), JSON.stringify(s)); } catch { /* memory only */ } };
+const saveOpen = (id: string, open: boolean) => { try { globalThis.localStorage?.setItem(KEY(id), JSON.stringify({ open })); } catch { /* memory only */ } };
+
+function openHowItWorks() {
+  markDemo('how');
+  // The engineering page is on this same host; a new tab keeps your place in the demo.
+  if (typeof window !== 'undefined') window.open('/under-the-hood', '_blank', 'noopener');
+}
 
 /**
- * The demo's corner guide (website only): a short list of things worth trying,
- * ticked off as you visit them, folding down to a pill that shows your progress.
+ * The demo's corner guide (website only): things worth doing, each ticked off
+ * only when you really do it (confirm the payment, switch to Chart, add
+ * something for a friend...); tapping a row just takes you there. It ends with
+ * how the app is built, and folds down to a pill that shows your progress.
  */
 export function DemoGuide({ user, hidden }: { user: User; hidden?: boolean }) {
   const path = usePathname();
   const { width } = useLayout();
   const narrow = width < 760;
-  const [s, setS] = useState<Saved>(() => load(user.id, !narrow));
+  trackDemo(user.id);
+  const done = useDemoDone();
+  const [open, setOpenState] = useState(() => loadOpen(user.id, !narrow));
   const list = steps(user.demo_tour ?? {}, user.demo_tour?.roommate_name ?? 'Alex');
-
-  // Visiting a step's page ticks it (recorded while rendering, React's way to follow the route).
-  const hit = list.find((st) => st.match(path) && !s.done.includes(st.key));
-  if (hit) setS({ ...s, done: [...s.done, hit.key] });
-  useEffect(() => save(user.id, s), [user.id, s]);
+  const setOpen = (v: boolean) => { setOpenState(v); saveOpen(user.id, v); };
 
   if (hidden || path === '/add' || path === '/itemize') return null;
-  const n = list.filter((st) => s.done.includes(st.key)).length;
-  const toggle = (open: boolean) => { const next = { ...s, open }; setS(next); save(user.id, next); };
+  const n = list.filter((st) => done.has(st.key)).length;
+  const all = n === list.length;
+  const toggle = setOpen;
   const fixed = { position: 'fixed' as 'absolute', right: narrow ? 12 : 24, bottom: narrow ? 92 : 24, zIndex: 50 };
 
-  if (!s.open) {
+  if (!open) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel={`Demo guide, ${n} of ${list.length} tried. Open.`} onPress={() => toggle(true)}
         style={{ ...fixed, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 8, paddingRight: 14, height: 44, borderRadius: 22,
@@ -67,13 +74,13 @@ export function DemoGuide({ user, hidden }: { user: User; hidden?: boolean }) {
 
   return (
     <View accessibilityRole="summary" accessibilityLabel="Demo guide"
-      style={{ ...fixed, width: narrow ? Math.min(330, width - 24) : 330, borderRadius: 22, overflow: 'hidden', backgroundColor: HT.color.surface,
+      style={{ ...fixed, width: narrow ? Math.min(310, width - 24) : 310, borderRadius: 22, overflow: 'hidden', backgroundColor: HT.color.surface,
         borderWidth: 1, borderColor: HT.color.hairline, shadowColor: '#140C18', shadowOpacity: 0.22, shadowRadius: 30, shadowOffset: { width: 0, height: 14 } }}>
       <View style={{ backgroundColor: '#2A1A33', paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <HouseMark size={30} inverted />
         <View style={{ flex: 1 }}>
           <T style={{ fontFamily: HT.font.bold, fontSize: 15, color: HT.color.onDarkText }}>Try these</T>
-          <T style={{ fontFamily: HT.font.medium, fontSize: 12.5, color: HT.color.darkCardMuted }}>{n === list.length ? "You've seen it all. Nice." : `${n} of ${list.length} tried`}</T>
+          <T style={{ fontFamily: HT.font.medium, fontSize: 12.5, color: HT.color.darkCardMuted }}>{all ? "You've done it all. Nice." : `${n} of ${list.length} done`}</T>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Fold the guide away" onPress={() => toggle(false)} hitSlop={8}
           style={({ pressed }) => ({ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF14', opacity: pressed ? 0.7 : 1 })}>
@@ -83,22 +90,35 @@ export function DemoGuide({ user, hidden }: { user: User; hidden?: boolean }) {
       <View style={{ height: 4, backgroundColor: HT.color.hairline }}>
         <View style={{ height: 4, width: `${(n / list.length) * 100}%`, backgroundColor: HT.color.glow }} />
       </View>
-      <View style={{ paddingVertical: 6 }}>
+      <T v="small" style={{ paddingHorizontal: 14, paddingTop: 8, fontSize: 12 }}>Each one ticks off when you actually do it.</T>
+      <View style={{ paddingVertical: 4 }}>
         {list.map((st) => {
-          const done = s.done.includes(st.key);
+          const did = done.has(st.key);
           return (
-            <Pressable key={st.key} accessibilityRole="link" accessibilityState={{ checked: done }} onPress={() => router.push(st.href as Href)}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 9, opacity: pressed ? 0.7 : 1 })}>
+            <Pressable key={st.key} accessibilityRole="link" accessibilityState={{ checked: did }} onPress={() => router.push(st.href as Href)}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: done ? HT.color.owedToYou : 'transparent', borderWidth: done ? 0 : 1.5, borderColor: HT.color.chipBorder }}>
-                {done ? <CheckIcon size={13} color="#FFFFFF" /> : null}
+                backgroundColor: did ? HT.color.owedToYou : 'transparent', borderWidth: did ? 0 : 1.5, borderColor: HT.color.chipBorder }}>
+                {did ? <CheckIcon size={13} color="#FFFFFF" /> : null}
               </View>
-              <T style={{ flex: 1, fontSize: 14, color: done ? HT.color.muted : HT.color.ink, textDecorationLine: done ? 'line-through' : 'none' }}>{st.label}</T>
+              <View style={{ flex: 1 }}>
+                <T style={{ fontSize: 14, color: did ? HT.color.muted : HT.color.ink, textDecorationLine: did ? 'line-through' : 'none' }}>{st.label}</T>
+                {did ? null : <T v="small" style={{ fontSize: 12 }}>{st.how}</T>}
+              </View>
               <T style={{ color: HT.color.faint, fontSize: 16 }}>›</T>
             </Pressable>
           );
         })}
       </View>
+      <Pressable accessibilityRole="link" accessibilityLabel="How it's built: the architecture, opens in a new tab" onPress={openHowItWorks}
+        style={({ pressed }) => ({ margin: 10, marginTop: 2, padding: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10,
+          backgroundColor: all ? '#2A1A33' : HT.color.brandTint, opacity: pressed ? 0.8 : 1 })}>
+        <View style={{ flex: 1 }}>
+          <T style={{ fontFamily: HT.font.bold, fontSize: 14, color: all ? HT.color.glow : HT.color.brand }}>{all ? 'Now see how it\'s built' : 'How it\'s built'}</T>
+          <T style={{ fontSize: 12, color: all ? HT.color.darkCardMuted : HT.color.muted }}>Rails API, Expo app, the ledger rules</T>
+        </View>
+        <T style={{ color: all ? HT.color.glow : HT.color.brand, fontSize: 16 }}>↗</T>
+      </Pressable>
     </View>
   );
 }

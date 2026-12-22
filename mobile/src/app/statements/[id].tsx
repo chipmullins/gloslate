@@ -12,9 +12,11 @@ import { api, type Statement } from '@/lib/api';
 import { downloadAndShare } from '@/lib/files';
 import { formatCents } from '@/lib/money';
 import { goBack } from '@/lib/nav';
+import { markDemo } from '@/lib/demo-progress';
 
 /** A frozen monthly statement. Your view by default; the whole house one tap away. */
 export default function StatementScreen() {
+  useEffect(() => markDemo('statement'), []);
   const { id } = useLocalSearchParams<{ id: string }>();
   const { wide } = useLayout();
   const [s, setS] = useState<Statement | null>(null);

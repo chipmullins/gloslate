@@ -21,6 +21,7 @@ import { confirmPayment } from '@/components/confirm-payments';
 import { TonePicker, type ToneKey } from '@/components/tone-picker';
 import { LoadState } from '@/components/load-state';
 import { goBack } from '@/lib/nav';
+import { markDemo } from '@/lib/demo-progress';
 
 const METHODS = [
   { key: 'venmo', label: 'Venmo' }, { key: 'cashapp', label: 'Cash App' }, { key: 'zelle', label: 'Zelle' }, { key: 'cash', label: 'Cash' }, { key: 'other', label: 'Other' },
@@ -125,6 +126,7 @@ export default function Settle() {
           ? { from_member_id: other.id, to_member_id: home.me.id, amount_cents: cents, method }
           : { to_member_id: other.id, amount_cents: cents, method, allocations },
       });
+      markDemo('settle');
       const played = receiverRecorded && celebrateIfSettled({ balance: res.balance, otherId: other.id, otherName: other.first_name, amountCents: cents, key: res.data?.id });
       if (!played) toast.show({ text: receiverRecorded ? `Recorded ${formatCents(cents)} from ${other.first_name}` : `Marked as paid. ${other.first_name} will confirm.` });
       setPicked([]);

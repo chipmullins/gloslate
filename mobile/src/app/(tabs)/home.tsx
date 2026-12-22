@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ConfirmPayments, confirmPayment, LatestNotice, NotificationBell } from '@/components/confirm-payments';
@@ -11,6 +11,7 @@ import { CameraIcon, CheckIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, Sen
 import { useTabBarInset } from '@/components/pill-tab-bar';
 import { holdNightStatusBar } from '@/lib/status-tone';
 import { FullScreenLoader } from '@/components/bunny-loader';
+import { FriendsAndTrips } from '@/components/friends-and-trips';
 import { FriendsSummaryCard, SetUpHomeCard } from '@/components/no-home';
 import { OutboxBanner } from '@/components/outbox-banner';
 import { RecapBanner } from '@/components/recap-banner';
@@ -352,6 +353,9 @@ export default function Home() {
               ))}
             </View>
 
+            {/* Everything beyond your home, a click away: friends, groups and trips. */}
+            <FriendsAndTrips households={households} tiles />
+
             {error ? <T v="small" style={{ color: HT.color.danger }}>{error}</T> : null}
             <LatestNotice item={latest} />
             <RecapBanner />
@@ -439,6 +443,8 @@ export default function Home() {
       onPress={() => router.push(`/settle/${partner.id}` as Href)} />
   ) : null;
   const shell = { width: '100%' as const, maxWidth: HT.maxWidth.content, alignSelf: 'center' as const, paddingHorizontal: gutter };
+  // The website's Home shows everything: your home up top, then friends, groups and trips.
+  const friendsBlock = Platform.OS === 'web' ? <FriendsAndTrips households={households} /> : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: HT.color.ground }}>
@@ -499,11 +505,12 @@ export default function Home() {
             {pendingBanner}
             {wide ? (
               <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
-                <View style={{ flex: 5, gap: 18 }}>{comingUp}{invitePanel}</View>
+                <View style={{ flex: 5, gap: 18 }}>{friendsBlock}{comingUp}{invitePanel}</View>
                 <View style={{ flex: 6, gap: 18 }}>{recentBlock}</View>
               </View>
             ) : (
               <>
+                {friendsBlock}
                 {comingUp}
                 {invitePanel}
                 {recentBlock}

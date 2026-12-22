@@ -11,6 +11,7 @@ import { api, ApiError, type Balance, type Payment } from '@/lib/api';
 import { celebrateIfSettled } from '@/lib/celebrate';
 import { toast } from '@/lib/toast';
 import { goBack } from '@/lib/nav';
+import { markDemo } from '@/lib/demo-progress';
 
 const METHOD = { venmo: 'Venmo', cashapp: 'Cash App', zelle: 'Zelle', cash: 'Cash', other: 'Other', forgiven: 'Forgiven' } as Record<string, string>;
 
@@ -38,6 +39,7 @@ export default function PaymentDetail() {
     try {
       const res = await api<{ balance?: Balance }>(`/v1/payments/${id}/${path}`, { body });
       const from = home?.members.find((m) => m.id === p?.from_member_id);
+      if (path === 'confirm') markDemo('confirm');
       const played = path === 'confirm' && celebrateIfSettled({ balance: res.balance, otherId: from?.id, otherName: from?.first_name, amountCents: p?.amount_cents, key: id });
       if (!played && done) toast.show({ text: done });
       setNote('');

@@ -17,6 +17,7 @@ import { sendRequest } from '@/app/(tabs)/home';
 import { TonePicker, type ToneKey } from '@/components/tone-picker';
 import { LoadState } from '@/components/load-state';
 import { goBack } from '@/lib/nav';
+import { markDemo } from '@/lib/demo-progress';
 
 const METHODS = [
   { key: 'venmo', label: 'Venmo' }, { key: 'cashapp', label: 'Cash App' }, { key: 'zelle', label: 'Zelle' }, { key: 'cash', label: 'Cash' }, { key: 'other', label: 'Other' },
@@ -84,6 +85,7 @@ export default function GroupSettle() {
           ? { from_member_id: from, to_member_id: to, amount_cents: cents, method }
           : { to_member_id: to, amount_cents: cents, method },
       });
+      markDemo('settle');
       const played = receiverRecorded && celebrateIfSettled({ balance: res.balance, otherId: from, otherName, amountCents: cents, key: res.data?.id });
       if (!played) toast.show({ text: receiverRecorded ? `Recorded ${formatCents(cents)} from ${otherName}` : `Marked as paid. ${otherName} will confirm.` });
       await reload();

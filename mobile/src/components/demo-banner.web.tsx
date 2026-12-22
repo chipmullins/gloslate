@@ -51,6 +51,7 @@ export function DemoBanner() {
           {narrow ? "You're in a demo." : "You're in a demo. Nothing here is real, and it resets in 24 hours."}
         </T>
         {link('Tips', () => setOpen(true))}
+        {narrow ? null : link("How it's built", () => window.open('/under-the-hood', '_blank', 'noopener'), 'Opens in a new tab')}
         {link('Sign up for real', signUp, 'Leaves the demo and opens sign in')}
       </View>
 

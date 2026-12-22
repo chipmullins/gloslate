@@ -20,6 +20,7 @@ import { formatCents } from '@/lib/money';
 import { shareLink } from '@/lib/share';
 import { goBack } from '@/lib/nav';
 import { useSession } from '@/lib/session';
+import { markDemo } from '@/lib/demo-progress';
 
 /** One group: where you stand, the fewest payments to settle everyone, and what's been spent. */
 export default function GroupScreen() {
@@ -212,7 +213,7 @@ export default function GroupScreen() {
   const toggle = (
     <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 3, borderRadius: 999, backgroundColor: '#FFFFFF14' }}>
       {(['map', 'chart'] as const).map((k) => (
-        <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: view === k }} onPress={() => setView(k)}
+        <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: view === k }} onPress={() => { setView(k); if (k === 'chart') markDemo('chart'); }}
           style={({ pressed }) => ({ minHeight: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center',
             backgroundColor: view === k ? HT.color.glow : 'transparent', opacity: pressed ? 0.75 : 1 })}>
           <T style={{ fontFamily: HT.font.bold, fontSize: 13, color: view === k ? '#241A23' : HT.color.onDarkText }}>{k === 'map' ? 'Map' : 'Chart'}</T>

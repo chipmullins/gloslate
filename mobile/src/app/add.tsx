@@ -21,6 +21,7 @@ import { effectFor, equalSplit, newClientId } from '@/lib/split';
 import { toast } from '@/lib/toast';
 import { goBack } from '@/lib/nav';
 import { useSession } from '@/lib/session';
+import { markDemo } from '@/lib/demo-progress';
 
 type Kind = 'equal' | 'percent' | 'exact' | 'shares';
 const KIND_LABEL: Record<Kind, string> = { equal: 'Equal', percent: '%', exact: '$', shares: 'Shares' };
@@ -291,6 +292,7 @@ export default function Add() {
         const res = await api<{ data: Expense }>(`/v1/households/${home.id}/expenses`, { body: { ...body, client_id: clientId.current } });
         if (photoUri) uploadReceipt(res.data.id, photoUri).catch(() => toast.show({ text: "Saved, but the receipt photo didn't upload." }));
         receiptDraft.set(null);
+        if (forOne) markDemo('paid-for');
         goBack((hid ? `/group/${hid}` : '/home') as Href);
         const what = res.data.description || CATEGORIES.find((c) => c.key === category)?.label || 'Expense';
         toast.show({
@@ -305,6 +307,7 @@ export default function Add() {
         const what = description.trim() || CATEGORIES.find((c) => c.key === category)?.label || 'Expense';
         outbox.add({ clientId: clientId.current, householdId: home.id, label: what, amountCents: cents, body, photoUri });
         receiptDraft.set(null);
+        if (forOne) markDemo('paid-for');
         goBack((hid ? `/group/${hid}` : '/home') as Href);
         toast.show({ text: `Saved ${what} on this phone. It'll be added when you're back online.`, ms: 5000 });
       } else {
