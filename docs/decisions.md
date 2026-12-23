@@ -2,6 +2,15 @@
 
 Why things are the way they are, newest first.
 
+## Dec 23, 2026: EC2 to Lightsail
+
+- The server moved from an EC2 t3.small to a 2 GB Lightsail server in Ohio (us-east-2). Same memory for about $12 a month instead of about $21, with the disk, static IP and transfer included.
+- Postgres still runs on the server itself, one container each for staging and production. No RDS: it would cost more than the server.
+- Production data moved with a `pg_dumpall` backup and the row counts matched on both sides. Staging started empty.
+- Lightsail can't use an IAM role, so the app has an access key with the same narrow rights the old server's role had. Email and texts with that key only work from the server's IP, and it can add backups but not read or delete them.
+- CloudFormation keeps what isn't the server: DNS, SES, S3, the budget and alerts. The old "server down" alarm only knew about EC2, so a small Lambda now checks the live site from outside every 5 minutes.
+- Deploys didn't change: GitHub builds the image and the server pulls it.
+
 ## Dec 18, 2026: portfolio polish
 
 - Onboarding asks for your first name before "I live with people" or "Just with friends" (Dec 19). Code sign-in doesn't give a name and the friends path never asked, which left nameless accounts that open to an empty "?" profile.
@@ -142,7 +151,7 @@ Rails 8 API + Postgres + Solid Queue; Expo/TypeScript/expo-router; integer cents
 ## Status
 
 - [x] Steps 1–12 built (Nov 4, 2026): ledger engine, auth + admin realm, households/invites, expenses, bills, payments, requests + public pages, statements + exports, notifications + widgets, receipts (on-device OCR + itemizing), settings/Face ID/export/deletion. API ~100 tests, app typecheck + lint + tests in CI.
-- [x] Step 13: live on AWS. Staging and production run on one EC2 server set up from CloudFormation (`docs/deploy.md`). It started as a t3.micro, but Rails needed more memory than that, so it's a t3.small now. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
+- [x] Step 13: live on AWS. Staging and production run on one 2 GB Lightsail server (`docs/deploy.md`), moved from EC2 on Dec 23. The site is at gloslate.app and the web app at app.gloslate.app; the iPhone app goes out through TestFlight and the Android app through a Google Play test.
 - [x] Sign in with Glofly built (Nov 7), switched on Nov 8 with live Glofly (docs/glofly-integration.md).
 - [x] "Try the demo" (Dec 18): a button on the web sign-in screen and `app.gloslate.app/demo`.
 - Tests: 262 Rails tests across 38 files, plus the app's typecheck, lint and unit tests, all run in CI on every push.

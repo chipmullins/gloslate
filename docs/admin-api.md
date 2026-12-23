@@ -70,5 +70,5 @@ Server-rendered Rails pages in the same app: `app/controllers/control/*`, `app/v
 - Roles: viewer (looks; contact details masked to the last 2 digits), support (account actions), admin (switches, deletes, backups, staff, audit log). Every look at personal data and every change is in `admin_audit_events` with a reason.
 - JSON for a desktop Control: `GET /admin/v1/server`, `/admin/v1/server/uptime`, `/admin/v1/insights`; `POST /admin/v1/server/pause|read_only|feature`; `/admin/v1/dashboard` includes the same numbers under `control`.
 
-First staff account (on the server, Session Manager):
+First staff account (on the Lightsail server):
 `sudo docker exec -it tabitat-production-web bin/rails staff:create EMAIL=you@example.com NAME="Your Name"` (asks for a 12+ character password, prints the authenticator setup key once).

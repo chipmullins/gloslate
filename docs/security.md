@@ -33,6 +33,8 @@ Every limit has its own `name:` so counters never share. Sign-in codes 10/min an
 
 `force_ssl`, `assume_ssl` (TLS at Caddy on the server), host allowlist (`ALLOWED_HOSTS`), sensitive params filtered from logs (codes, phones, tokens, payment handles), mail job arguments not logged, receipts served through 5-minute signed links.
 
+The server is on Lightsail, which can't use an IAM role, so AWS access is a key for one IAM user (`gloslate-lightsail`): Gloslate's file buckets, adding backups (not reading or deleting them), and email and texts from the server's IP only. It lives in `/data/env` on the server and only the web containers can see it. SSH uses a key.
+
 ## Review log
 
 - Nov 4, 2026: a full security review found 3 high, 6 medium and 6 low issues. All were fixed in `c43732d`, with regression tests in `api/test/integration/security_fixes_test.rb`.

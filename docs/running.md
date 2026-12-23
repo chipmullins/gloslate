@@ -28,7 +28,7 @@ In Expo Go, receipt scanning falls back to attaching the photo and typing the to
 
 ## Accounts needed for launch
 
-- AWS (us-east-1): one EC2 server (staging + production, Postgres on its own disk), S3 bucket for receipts and PDFs (private), SES (verify tabitat.app, request production access), SNS for SMS sign-in codes, Route 53 for tabitat.app.
+- AWS (us-east-2): one Lightsail server (staging + production, each with its own Postgres), S3 buckets for receipts and PDFs (private), SES (verify tabitat.app, request production access), SNS for SMS sign-in codes, Route 53 for tabitat.app.
 - Apple: Team ID, App ID `app.tabitat` with Sign in with Apple, Associated Domains, Push; App Group `group.app.tabitat` (widgets).
 - Google Play: developer account ($25), upload key SHA-256 for `assetlinks.json`.
 - Expo/EAS: `npx eas-cli init` (sets `extra.eas.projectId`, required for push tokens).
@@ -40,10 +40,10 @@ In Expo Go, receipt scanning falls back to attaching the photo and typing the to
 | Variable | What |
 | --- | --- |
 | `RAILS_MASTER_KEY` | decrypts credentials (never commit `config/master.key`) |
-| `TABITAT_DATABASE_PASSWORD` | RDS password |
+| `TABITAT_DATABASE_PASSWORD` | Postgres password (made on the server, see docs/deploy.md) |
 | `ALLOWED_HOSTS` | default `tabitat.app,api.tabitat.app,admin-api.tabitat.app` |
 | `PUBLIC_URL` | `https://gloslate.app` (request and invite links) |
-| `S3_BUCKET`, `AWS_REGION` | receipts / exports (instance role, no keys) |
+| `S3_BUCKET`, `AWS_REGION` | receipts / exports (limited access key on the server, set with `gloslate-keys`) |
 | `MAIL_FROM` | `Gloslate <hello@tabitat.app>` |
 | `APPLE_CLIENT_IDS`, `GOOGLE_CLIENT_IDS` | ID token audiences |
 | `GLOFLY_CLIENT_IDS`, `GLOFLY_ISSUER`, `GLOFLY_REDIRECT_URIS` | Sign in with Glofly: client ID (empty = off), issuer (default `https://api.glofly.app`; dev `http://localhost:4000`), allowed return addresses |

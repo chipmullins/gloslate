@@ -39,7 +39,7 @@ flowchart LR
     Android[Android app]
     Web[Web app<br/>React Native Web]
   end
-  subgraph EC2["AWS EC2 (Docker Compose)"]
+  subgraph Server["AWS Lightsail (Docker Compose)"]
     Caddy[Caddy<br/>TLS + routing]
     Rails[Rails 8 API<br/>+ server-rendered pages]
     Jobs[Solid Queue workers]
@@ -56,7 +56,7 @@ flowchart LR
 - **One client codebase:** the iOS, Android and web apps all come from `mobile/` (Expo, expo-router, TypeScript). The desktop web layout is a branch inside the same screens (`useLayout()`), not a separate app.
 - **One Rails app:** it serves the JSON API for the clients, the staff API, the server-rendered marketing and request pages, and Gloslate Control (the staff console at `/control`).
 - **Background work:** Solid Queue jobs post recurring bills, send reminders, auto-confirm payments and generate statements. Solid Cache backs rate limiting, so there's no Redis.
-- **Deploys:** staging and production run side by side on one EC2 instance. The server pulls images from GHCR, so GitHub never holds AWS credentials. Infrastructure is defined in CloudFormation (`infra/aws/tabitat.yml`).
+- **Deploys:** staging and production run side by side on one Lightsail server, set up by a script (`infra/lightsail/`). The server pulls images from GHCR, so GitHub never holds AWS credentials. DNS, email, storage and the site-down alert are defined in CloudFormation (`infra/aws/tabitat.yml`).
 
 ## Repository layout
 
@@ -71,7 +71,8 @@ mobile/
   src/lib/             api client, session, offline outbox, live updates, receipt parsing
   src/components/      UI kit, pill tab bar, loaders, animations
   scripts/*.test.ts    unit tests for money and receipt logic
-infra/aws/             CloudFormation
+infra/lightsail/       server setup script and AWS helper
+infra/aws/             CloudFormation (DNS, email, storage, alerts)
 docs/                  decisions log, deploy, security, admin API
 ```
 
@@ -143,7 +144,7 @@ More in [`docs/running.md`](docs/running.md), [`docs/deploy.md`](docs/deploy.md)
 
 ## Trade-offs and known limitations
 
-- **Single server.** Staging and production share one EC2 instance (a t3.small). That's fine for the load and keeps costs low, but it's a single point of failure. Nightly Postgres backups go to S3; there's no hot standby.
+- **Single server.** Staging and production share one 2 GB Lightsail server. That's fine for the load and keeps costs low, but it's a single point of failure. Nightly Postgres backups go to S3; there's no hot standby.
 - **Polling, not push.** Live updates can lag by up to 10 seconds, and polling costs a request per open screen. WebSockets (Action Cable) would be the next step if usage grew.
 - **On-device OCR.** Receipt reading depends on the photo. Long or faded receipts can miss a line or misread a price, so every item stays editable.
 - **Legacy internal names.** The app was renamed twice (HomeTab → Tabitat → Gloslate). I kept the internal names as they were: the `Hometab::` namespace, the bundle ID `app.tabitat` and the AWS `tabitat-*` resources. Renaming them would break installed apps and existing infrastructure for no user-facing gain.

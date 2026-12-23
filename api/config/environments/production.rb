@@ -56,7 +56,7 @@ Rails.application.configure do
 
   # Set host to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: URI(ENV.fetch("PUBLIC_URL", "https://gloslate.app")).host }
-  # Email goes through Amazon SES using the server's role (lib/hometab/aws_api.rb).
+  # Email goes through Amazon SES using the server's access key (lib/hometab/aws_api.rb).
   config.action_mailer.delivery_method = ENV.fetch("MAIL_DELIVERY", "ses").to_sym
   config.action_mailer.raise_delivery_errors = true
 

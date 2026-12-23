@@ -5,7 +5,7 @@ require "aws-sigv4"
 
 module Hometab
   # Two small AWS calls (SES email, SNS text) signed with SigV4, using the
-  # server's instance role. Avoids pulling in two more SDK gems for one call each.
+  # server's access key. Avoids pulling in two more SDK gems for one call each.
   module AwsApi
     class Failed < StandardError; end
 

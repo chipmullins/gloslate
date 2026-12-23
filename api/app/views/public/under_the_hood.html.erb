@@ -57,7 +57,7 @@
   <ul>
     <li><b>Server:</b> Ruby on Rails 8 (JSON API, server-rendered pages and a staff console), PostgreSQL 16, Solid Queue for bills, reminders and statements.</li>
     <li><b>Apps:</b> one Expo (React Native, TypeScript) codebase for iPhone, Android and the web app, with a desktop layout on wide screens.</li>
-    <li><b>Hosting:</b> Docker on AWS EC2, defined in CloudFormation. The server pulls images from GitHub's registry, so GitHub never holds AWS keys.</li>
+    <li><b>Hosting:</b> Docker on AWS Lightsail, with DNS, email, storage and alerts defined in CloudFormation. The server pulls images from GitHub's registry, so GitHub never holds AWS keys.</li>
     <li><b>Safety:</b> sign-in through codes, Apple, Google or Glofly with no passwords; a separate staff realm with two-step sign-in where every staff action is audit-logged; a kill switch and read-only mode.</li>
   </ul>
 
