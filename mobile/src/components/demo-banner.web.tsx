@@ -4,7 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DemoGuide } from '@/components/demo-guide';
-import { CheckIcon, HouseMark } from '@/components/icons';
+import { HouseMark } from '@/components/icons';
 import { Button, T } from '@/components/ui';
 import { HT } from '@/constants/theme';
 import { useLayout } from '@/hooks/use-layout';
@@ -64,16 +64,19 @@ export function DemoBanner() {
             <HouseMark size={64} />
             <T v="title" accessibilityRole="header" style={{ textAlign: 'center' }}>Welcome to the demo</T>
             <T v="muted" style={{ textAlign: 'center' }}>
-              You're Sam. You share a place with {alex}, just got back from a lake weekend with four friends, and keep tabs with a few more. It's all made up, just for you, and resets in 24 hours.
+              You're Sam. You share a place with {alex}, just got back from a lake weekend with four friends, and keep tabs with a few more. It's all made up, it's only yours, and it resets in 24 hours.
             </T>
             <View style={{ alignSelf: 'stretch', gap: 8, paddingVertical: 2 }}>
-              {[`Confirm ${alex}'s payment to wipe the slate clean`, 'Open Lake weekend in Friends to see who paid for what', 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t) => (
+              {[`Confirm ${alex}'s payment to wipe the slate clean`, 'Open Lake weekend in Friends to see who paid for what', 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t, i) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-                  <View style={{ marginTop: 3 }}><CheckIcon size={15} color={HT.color.owedToYou} /></View>
+                  <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: HT.color.brandTint }}>
+                    <T style={{ fontFamily: HT.font.bold, fontSize: 12.5, lineHeight: 16, color: HT.color.brand }}>{i + 1}</T>
+                  </View>
                   <T v="body" style={{ flex: 1, fontSize: 14.5 }}>{t}</T>
                 </View>
               ))}
             </View>
+            <T v="small" style={{ textAlign: 'center' }}>There's more under "Try these" in the corner.</T>
             <Button title="Start exploring" onPress={close} style={{ alignSelf: 'stretch' }} />
             {link('How it works under the hood', () => { close(); globalThis.open?.('/under-the-hood', '_blank', 'noopener'); })}
           </Pressable>

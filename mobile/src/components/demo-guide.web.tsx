@@ -11,9 +11,10 @@ import { markDemo, trackDemo, useDemoDone, type DemoStep } from '@/lib/demo-prog
 
 type Step = { key: DemoStep; label: string; how: string; href: string };
 
-function steps(tour: NonNullable<User['demo_tour']>, alex: string): Step[] {
+function steps(tour: NonNullable<User['demo_tour']>, alex: string, confirmed: boolean): Step[] {
   const all: (Step | null)[] = [
-    tour.pending_payment_id ? { key: 'confirm', label: `Confirm ${alex}'s payment`, how: 'Tap "Yes, I got it"', href: `/payments/${tour.pending_payment_id}` } : null,
+    // Once it's confirmed nothing is pending, but the step stays, ticked, so your progress never goes backwards.
+    tour.pending_payment_id || confirmed ? { key: 'confirm', label: `Confirm ${alex}'s payment`, how: 'Tap "Yes, I got it"', href: tour.pending_payment_id ? `/payments/${tour.pending_payment_id}` : '/activity' } : null,
     tour.trip_id ? { key: 'chart', label: 'Switch the lake trip to Chart', how: 'Then back to Map', href: `/group/${tour.trip_id}` } : null,
     { key: 'paid-for', label: 'Add something you paid for a friend', how: 'Pick "All for" someone', href: '/add' },
     { key: 'settle', label: 'Settle up with someone', how: 'Open a person, tap I paid', href: '/groups' },
@@ -25,7 +26,7 @@ function steps(tour: NonNullable<User['demo_tour']>, alex: string): Step[] {
 }
 
 const KEY = (id: string) => `gloslate.demoGuide.${id}`;
-/** Open on a computer; on a phone it starts as the pill so it doesn't cover the screen. */
+/** Starts open only where there's empty space beside the page; anywhere smaller it starts as the pill so it never covers the app. */
 const loadOpen = (id: string, open: boolean): boolean => {
   try { const v = globalThis.localStorage?.getItem(KEY(id)); return v === null || v === undefined ? open : JSON.parse(v).open ?? open; } catch { return open; }
 };
@@ -47,10 +48,11 @@ export function DemoGuide({ user, hidden }: { user: User; hidden?: boolean }) {
   const path = usePathname();
   const { width } = useLayout();
   const narrow = width < 760;
+  const roomy = width >= 1800;
   trackDemo(user.id);
   const done = useDemoDone();
-  const [open, setOpenState] = useState(() => loadOpen(user.id, !narrow));
-  const list = steps(user.demo_tour ?? {}, user.demo_tour?.roommate_name ?? 'Alex');
+  const [open, setOpenState] = useState(() => loadOpen(user.id, roomy));
+  const list = steps(user.demo_tour ?? {}, user.demo_tour?.roommate_name ?? 'Alex', done.has('confirm'));
   const setOpen = (v: boolean) => { setOpenState(v); saveOpen(user.id, v); };
 
   if (hidden || path === '/add' || path === '/itemize') return null;
@@ -95,7 +97,7 @@ export function DemoGuide({ user, hidden }: { user: User; hidden?: boolean }) {
         {list.map((st) => {
           const did = done.has(st.key);
           return (
-            <Pressable key={st.key} accessibilityRole="link" accessibilityState={{ checked: did }} onPress={() => router.push(st.href as Href)}
+            <Pressable key={st.key} accessibilityRole="link" accessibilityState={{ checked: did }} onPress={() => { if (!roomy) toggle(false); router.push(st.href as Href); }}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 6, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
                 backgroundColor: did ? HT.color.owedToYou : 'transparent', borderWidth: did ? 0 : 1.5, borderColor: HT.color.chipBorder }}>

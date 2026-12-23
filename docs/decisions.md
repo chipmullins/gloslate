@@ -2,6 +2,12 @@
 
 Why things are the way they are, newest first.
 
+## Dec 23, 2026: split Home on the website
+
+- On a computer, Home is two halves: your home on the left (balance, bills, this month) and friends and trips on the right (total across them, who owes what). Each half leads with whatever needs a yes from you. With no friends or groups yet, home keeps the full width. A phone browser stacks them; the phone apps are unchanged.
+- The website asks about a waiting payment once, on the main button, instead of again in a banner and a notice.
+- Demo: the guide starts folded unless there's empty space beside the page (it used to cover the Confirm button and the spending chart on a laptop), confirming Alex's payment keeps its tick, and the invite prompts are gone since invites are off there.
+
 ## Dec 23, 2026: EC2 to Lightsail
 
 - The server moved from an EC2 t3.small to a 2 GB Lightsail server in Ohio (us-east-2). Same memory for about $12 a month instead of about $21, with the disk, static IP and transfer included.

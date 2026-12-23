@@ -10,8 +10,9 @@ import { DESKTOP_MAX, WebTopNav } from '@/components/web-top-nav';
 import { CameraIcon, CheckIcon, ChevronIcon, HouseIcon, HouseMark, PlusIcon, SendIcon, ShareIcon } from '@/components/icons';
 import { useTabBarInset } from '@/components/pill-tab-bar';
 import { holdNightStatusBar } from '@/lib/status-tone';
+import { GroupIcon } from '@/components/group-icons';
 import { FullScreenLoader } from '@/components/bunny-loader';
-import { FriendsAndTrips } from '@/components/friends-and-trips';
+import { FriendsAndTrips, friendTabs, tabName } from '@/components/friends-and-trips';
 import { FriendsSummaryCard, SetUpHomeCard } from '@/components/no-home';
 import { OutboxBanner } from '@/components/outbox-banner';
 import { RecapBanner } from '@/components/recap-banner';
@@ -52,7 +53,7 @@ const EMPTY: HomeSnapshot = { home: null, recent: null, coming: [], pending: [],
 const homeCache = new Map<string, HomeSnapshot>(); // per home, so another account never sees it
 
 export default function Home() {
-  const { households } = useSession();
+  const { households, user } = useSession();
   const { wide, gutter, desktop } = useLayout();
   const tabInset = useTabBarInset();
   const { top } = useSafeAreaInsets();
@@ -167,8 +168,15 @@ export default function Home() {
     try { await confirmPayment(p, partner.first_name); load(); } catch (e) { setError(e instanceof ApiError ? e.message : "Couldn't confirm it. Try again."); }
   };
 
+  // Friends, groups and trips sit next to your home on the website.
+  const friends = friendTabs(households);
+  // Home's main button already confirms this one payment, so the website doesn't ask twice.
+  const web = Platform.OS === 'web';
+  const askedAbove = web && couple && net > 0 && pending.length === 1 && fromPartner.length === 1;
+  const latestShown = web && latest?.kind === 'payment_marked' && (askedAbove || !!friends.waiting) ? null : latest;
+
   const outboxBanner = home ? <OutboxBanner householdId={home.id} /> : null;
-  const pendingBanner = <ConfirmPayments payments={pending} nameOf={(mid) => byId.get(mid)?.first_name ?? 'Someone'} oneOnOne={couple} onDone={() => { load(); }} />;
+  const pendingBanner = askedAbove ? null : <ConfirmPayments payments={pending} nameOf={(mid) => byId.get(mid)?.first_name ?? 'Someone'} oneOnOne={couple} onDone={() => { load(); }} />;
 
   const comingUp = coming.length > 0 ? (
     <View style={{ gap: 8 }}>
@@ -189,7 +197,7 @@ export default function Home() {
     </View>
   ) : null;
 
-  const invitePanel = waiting.length > 0 ? (
+  const invitePanel = waiting.length > 0 && !user?.demo ? ( // invites are off in the demo
     <Card style={{ gap: 12 }}>
       <View style={{ gap: 4 }}>
         <T v="heading">{waiting.length === 1 ? `Invite ${waiting[0].first_name}` : 'Invite your roommates'}</T>
@@ -236,11 +244,19 @@ export default function Home() {
     // night sky (fireflies included), cards overlap its edge, then Recent as a table.
     const meName = home.me?.id;
     const rows = (recent ?? []).filter((e) => paidBy === 'all' || (paidBy === 'me' ? e.payer_id === meName : e.payer_id !== meName));
+    // Your home on the left, friends and trips on the right. With no friends yet, home gets the full width.
+    const split = friends.tabs.length > 0;
+    const homeHasMain = couple && !!partner && net !== 0;
+    const pill = { alignSelf: 'flex-start' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 14,
+      borderRadius: 999, backgroundColor: HT.color.onDarkButton };
     const monthName = new Date().toLocaleString('en-US', { month: 'long' });
-    const card = (title: string, body: React.ReactNode) => (
-      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, backgroundColor: HT.color.surface, borderRadius: HT.radius.card, paddingVertical: 22, paddingHorizontal: 24, gap: 12,
+    const card = (title: string, body: React.ReactNode, side?: React.ReactNode) => (
+      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: split ? 'auto' : 280, backgroundColor: HT.color.surface, borderRadius: HT.radius.card, paddingVertical: 22, paddingHorizontal: 24, gap: 12,
         shadowColor: '#140C18', shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: 14 } }}>
-        <T v="label" accessibilityRole="header" style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontFamily: HT.font.bold }}>{title}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <T v="label" accessibilityRole="header" style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontFamily: HT.font.bold }}>{title}</T>
+          {side}
+        </View>
         {body}
       </View>
     );
@@ -252,22 +268,68 @@ export default function Home() {
       </Pressable>
     );
     const col = { paddingVertical: 14, paddingHorizontal: 8 };
+    const comingCard = card('Coming up', coming.length > 0 ? (
+                <View style={{ gap: 10 }}>
+                  {coming.slice(0, 2).map((c) => (
+                    <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/bill-cycle/${c.id}` as Href)} style={({ pressed }) => ({ gap: 2, opacity: pressed ? 0.7 : 1 })}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+                        <T style={{ fontFamily: HT.font.displayBold, fontSize: 20 }}>{c.name}</T>
+                        {c.amount_cents ? <Money cents={c.amount_cents} size={20} /> : null}
+                      </View>
+                      <T v="small" style={{ color: c.missing ? HT.color.youOwe : HT.color.muted, fontSize: 14 }}>
+                        {c.missing ? 'Amount missing' : c.status === 'waiting' ? (c.you_pay ? 'Enter the amount' : 'Waiting on the amount') : `Posts ${shortDate(c.due_on)}`}
+                      </T>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : <T v="muted">No bills set up yet.</T>);
+    const monthCard = card(`${monthName} so far`, month ? (
+                <View style={{ gap: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+                    <T style={{ fontFamily: HT.font.displayBold, fontSize: 20 }}>{month.count} {month.count === 1 ? 'expense' : 'expenses'}</T>
+                    <Money cents={month.total_cents} size={20} />
+                  </View>
+                  <T v="small" style={{ fontSize: 14 }}>Your share {formatCents(month.my_share_cents)}</T>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: HT.color.segment }}>
+                    <View style={{ width: `${month.total_cents ? Math.round((month.my_share_cents / month.total_cents) * 100) : 0}%`, backgroundColor: HT.color.brand }} />
+                  </View>
+                </View>
+              ) : <T v="muted">Nothing logged this month yet.</T>);
+    const quickAdd = (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {['Groceries', 'Dinner', 'Takeout', 'Household supplies'].map((p) => (
+                    <Pressable key={p} accessibilityRole="button" accessibilityLabel={`Add ${p}`} onPress={() => router.push(`/add?pick=${encodeURIComponent(p)}` as Href)}
+                      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: HT.color.chipBorder,
+                        backgroundColor: HT.color.surface, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
+                      <T style={{ fontFamily: HT.font.semibold, fontSize: 14 }}>{p}</T>
+                    </Pressable>
+                  ))}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={() => startScan((text) => toast.show({ text }))}
+                    style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: HT.color.chipBorder,
+                      flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
+                    <CameraIcon size={16} color={HT.color.brand} />
+                    <T style={{ fontFamily: HT.font.bold, fontSize: 14, color: HT.color.brand }}>Scan a receipt</T>
+                  </Pressable>
+                </View>
+    );
     return (
       <View style={{ flex: 1, backgroundColor: HT.color.ground }}>
         <ScrollView contentContainerStyle={{ paddingBottom: 56 }}>
           <NightSurface fireflies style={{ paddingBottom: 124 }}>
             <WebTopNav bare unread={unread} />
-            <View style={{ width: '100%', maxWidth: DESKTOP_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 36, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 32 }}>
+            <View style={{ width: '100%', maxWidth: DESKTOP_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 36, flexDirection: 'row', flexWrap: split ? 'nowrap' : 'wrap', alignItems: split ? 'stretch' : 'flex-end', gap: 32 }}>
+              <View style={split ? { flex: 1, minWidth: 0, gap: 20 } : { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 32 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${headline} ${formatCents(Math.abs(net))}. See the details.`}
-                disabled={!couple || !partner} onPress={() => partner && router.push(`/settle/${partner.id}` as Href)} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 420, gap: 6 }}>
-                <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6, paddingLeft: 6, paddingRight: 14, borderRadius: 999, backgroundColor: HT.color.onDarkButton }}>
+                disabled={!couple || !partner} onPress={() => partner && router.push(`/settle/${partner.id}` as Href)} style={split ? { gap: 6 } : { flexGrow: 1, flexShrink: 1, flexBasis: 420, gap: 6 }}>
+                <View style={pill}>
                   {couple && partner ? <Avatar photo={partner.photo_url} name={partner.first_name} index={byId.get(partner.id)?.index ?? 1} size={26} /> : <HouseMark size={26} inverted />}
                   <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>{home.name && home.name !== 'Home' ? home.name : `Home · ${names(home.members)}`}</T>
                 </View>
                 <T style={{ fontFamily: HT.font.display, fontSize: 22, color: HT.color.darkCardMuted, marginTop: 12 }}>{headline}</T>
-                <Money cents={Math.abs(net)} size={84} color={net > 0 ? HT.color.onDarkOwed : net < 0 ? HT.color.onDarkOwe : HT.color.onDarkText} />
+                <Money cents={Math.abs(net)} size={split ? 68 : 84} color={net > 0 ? HT.color.onDarkOwed : net < 0 ? HT.color.onDarkOwe : HT.color.onDarkText} />
                 <T style={{ fontFamily: HT.font.medium, fontSize: 15, color: HT.color.darkCardMuted }}>
-                  {net === 0 ? 'Nothing owed either way. Log the next expense and Gloslate does the math.' : 'Everything netted out, both ways.'}
+                  {net === 0 ? 'Nothing owed either way. Log the next expense and Gloslate does the math.'
+                    : askedAbove && partner ? `${partner.first_name} marked it paid. Did it arrive?` : 'Everything netted out, both ways.'}
                 </T>
               </Pressable>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -286,6 +348,35 @@ export default function Home() {
                   <Button kind="onDark" title={`Pay ${partner.first_name} ${formatCents(-net)}`} style={{ paddingHorizontal: 26 }} onPress={() => router.push(`/settle/${partner.id}` as Href)} />
                 ) : null}
               </View>
+              </View>
+              {split ? (
+                <View style={{ flex: 1, minWidth: 0, gap: 20, borderLeftWidth: 1, borderLeftColor: HT.color.onDarkButton, paddingLeft: 32 }}>
+                  <Pressable accessibilityRole="link" accessibilityLabel={`Friends and trips. ${friends.net === 0 ? 'All square' : `${friends.net > 0 ? "You're owed" : 'You owe'} ${formatCents(Math.abs(friends.net))}`}. See everyone.`}
+                    onPress={() => router.push('/groups' as Href)} style={{ gap: 6 }}>
+                    <View style={pill}>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: HT.color.onDarkButton }}>
+                        <GroupIcon size={16} color={HT.color.onDarkText} />
+                      </View>
+                      <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>Friends & trips</T>
+                    </View>
+                    <T style={{ fontFamily: HT.font.display, fontSize: 22, color: HT.color.darkCardMuted, marginTop: 12 }}>
+                      {friends.net === 0 ? "You're all square" : friends.net > 0 ? "You're owed" : 'You owe'}
+                    </T>
+                    <Money cents={Math.abs(friends.net)} size={68} color={friends.net > 0 ? HT.color.onDarkOwed : friends.net < 0 ? HT.color.onDarkOwe : HT.color.onDarkText} />
+                    <T style={{ fontFamily: HT.font.medium, fontSize: 15, color: HT.color.darkCardMuted }}>
+                      {friends.tabs.length === 1 ? `With ${tabName(friends.tabs[0])}.` : `Across ${friends.tabs.length} friends and groups.`}
+                    </T>
+                  </Pressable>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+                    {friends.waiting ? (
+                      <Button kind={homeHasMain ? 'glass' : 'onDark'} icon={<CheckIcon size={18} color={homeHasMain ? HT.color.onDarkText : undefined} />} style={{ paddingHorizontal: 22 }}
+                        title={friends.waiting.member_count === 2 ? `Confirm ${tabName(friends.waiting)}'s ${formatCents(friends.waiting.to_confirm_cents ?? 0)}` : `Confirm ${formatCents(friends.waiting.to_confirm_cents ?? 0)}`}
+                        onPress={() => router.push(`/group/${friends.waiting!.id}` as Href)} />
+                    ) : null}
+                    <Button kind="glass" title="See everyone" style={{ paddingHorizontal: 22 }} onPress={() => router.push('/groups' as Href)} />
+                  </View>
+                </View>
+              ) : null}
             </View>
             {!couple && home.balance.with.length > 0 ? (
               <View style={{ width: '100%', maxWidth: DESKTOP_MAX, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 18, flexDirection: 'row', flexWrap: 'wrap', columnGap: 28 }}>
@@ -306,58 +397,29 @@ export default function Home() {
           </NightSurface>
 
           <View style={{ width: '100%', maxWidth: DESKTOP_MAX, alignSelf: 'center', paddingHorizontal: 32, marginTop: -88, gap: 24 }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>
-              {card('Coming up', coming.length > 0 ? (
-                <View style={{ gap: 10 }}>
-                  {coming.slice(0, 2).map((c) => (
-                    <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/bill-cycle/${c.id}` as Href)} style={({ pressed }) => ({ gap: 2, opacity: pressed ? 0.7 : 1 })}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-                        <T style={{ fontFamily: HT.font.displayBold, fontSize: 20 }}>{c.name}</T>
-                        {c.amount_cents ? <Money cents={c.amount_cents} size={20} /> : null}
-                      </View>
-                      <T v="small" style={{ color: c.missing ? HT.color.youOwe : HT.color.muted, fontSize: 14 }}>
-                        {c.missing ? 'Amount missing' : c.status === 'waiting' ? (c.you_pay ? 'Enter the amount' : 'Waiting on the amount') : `Posts ${shortDate(c.due_on)}`}
-                      </T>
-                    </Pressable>
-                  ))}
-                </View>
-              ) : <T v="muted">No bills set up yet.</T>)}
-              {card(`${monthName} so far`, month ? (
-                <View style={{ gap: 8 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-                    <T style={{ fontFamily: HT.font.displayBold, fontSize: 20 }}>{month.count} {month.count === 1 ? 'expense' : 'expenses'}</T>
-                    <Money cents={month.total_cents} size={20} />
-                  </View>
-                  <T v="small" style={{ fontSize: 14 }}>Your share {formatCents(month.my_share_cents)}</T>
-                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: HT.color.segment }}>
-                    <View style={{ width: `${month.total_cents ? Math.round((month.my_share_cents / month.total_cents) * 100) : 0}%`, backgroundColor: HT.color.brand }} />
+            {split ? (
+              <>
+                <View style={{ flexDirection: 'row', gap: 20 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 20 }}>{comingCard}{monthCard}</View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {card('Who owes what', <View style={{ marginTop: -6 }}><FriendsAndTrips households={households} bare /></View>, (
+                      <Pressable accessibilityRole="link" accessibilityLabel={`All ${friends.tabs.length} friends and groups`} onPress={() => router.push('/groups' as Href)} hitSlop={8}>
+                        <T v="strong" style={{ color: HT.color.brand, fontSize: 14 }}>All {friends.tabs.length} ›</T>
+                      </Pressable>
+                    ))}
                   </View>
                 </View>
-              ) : <T v="muted">Nothing logged this month yet.</T>)}
-              {card('Quick add', (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {['Groceries', 'Dinner', 'Takeout', 'Household supplies'].map((p) => (
-                    <Pressable key={p} accessibilityRole="button" accessibilityLabel={`Add ${p}`} onPress={() => router.push(`/add?pick=${encodeURIComponent(p)}` as Href)}
-                      style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: HT.color.chipBorder,
-                        backgroundColor: HT.color.surface, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}>
-                      <T style={{ fontFamily: HT.font.semibold, fontSize: 14 }}>{p}</T>
-                    </Pressable>
-                  ))}
-                  <Pressable accessibilityRole="button" accessibilityLabel="Scan a receipt" onPress={() => startScan((text) => toast.show({ text }))}
-                    style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: HT.color.chipBorder,
-                      flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.7 : 1 })}>
-                    <CameraIcon size={16} color={HT.color.brand} />
-                    <T style={{ fontFamily: HT.font.bold, fontSize: 14, color: HT.color.brand }}>Scan a receipt</T>
-                  </Pressable>
-                </View>
-              ))}
-            </View>
-
-            {/* Everything beyond your home, a click away: friends, groups and trips. */}
-            <FriendsAndTrips households={households} tiles />
+                <Card style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 24 }}>
+                  <T v="label" accessibilityRole="header" style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontFamily: HT.font.bold }}>Quick add</T>
+                  {quickAdd}
+                </Card>
+              </>
+            ) : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>{comingCard}{monthCard}{card('Quick add', quickAdd)}</View>
+            )}
 
             {error ? <T v="small" style={{ color: HT.color.danger }}>{error}</T> : null}
-            <LatestNotice item={latest} />
+            <LatestNotice item={latestShown} />
             <RecapBanner />
             {outboxBanner}
             {pendingBanner}
@@ -430,7 +492,7 @@ export default function Home() {
     square('Add', <PlusIcon size={20} color={HT.color.ink} />, () => router.push('/add' as Href), 'Add an expense'),
     square('Scan', <CameraIcon size={20} color={HT.color.ink} />, () => startScan((text) => toast.show({ text })), 'Scan a receipt'),
     couple && partner ? square('Settle up', <SendIcon size={20} color={HT.color.ink} />, () => router.push(`/settle/${partner.id}` as Href), `Settle up with ${partner.first_name}`) : null,
-    members < 5 ? square('Invite', <ShareIcon size={20} color={HT.color.ink} />, () => invite(), 'Invite a roommate') : null,
+    members < 5 && !user?.demo ? square('Invite', <ShareIcon size={20} color={HT.color.ink} />, () => invite(), 'Invite a roommate') : null,
   ].filter(Boolean);
   const mainAction = couple && partner && net > 0 && waitingOnYou > 0 ? (
     <Button kind="accent" title={`Confirm ${partner.first_name}'s ${formatCents(fromPartner[0].amount_cents)}`} icon={<CheckIcon size={18} color={HT.color.onAccent} />}
@@ -499,7 +561,7 @@ export default function Home() {
             <View style={{ flexDirection: 'row', gap: 10 }}>{squares}</View>
             {mainAction}
             {error ? <T v="small" style={{ color: HT.color.danger }}>{error}</T> : null}
-            <LatestNotice item={latest} />
+            <LatestNotice item={latestShown} />
             <RecapBanner />
             {outboxBanner}
             {pendingBanner}
