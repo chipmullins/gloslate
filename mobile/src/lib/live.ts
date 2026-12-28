@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { api } from '@/lib/api';
+import { isDemo } from '@/lib/demo-progress';
 
 /**
  * Keeps an open screen current without pull-to-refresh. While the screen is focused
@@ -13,6 +14,7 @@ import { api } from '@/lib/api';
  * when the fingerprint moves, so nothing reloads while nothing happens.
  */
 const EVERY_MS = 10000;
+const DEMO_EVERY_MS = 2500;
 let lastV: string | null = null;
 let inflight: Promise<{ v: string; unread: number } | null> | null = null;
 
@@ -36,14 +38,16 @@ export function useLive(onChange: (info: { unread: number }) => void) {
       seen = r.v;
     };
     check();
-    const timer = setInterval(check, EVERY_MS);
+    let timer: ReturnType<typeof setTimeout>;
+    const again = () => { timer = setTimeout(() => { check(); again(); }, isDemo() ? DEMO_EVERY_MS : EVERY_MS); };
+    again();
     const app = AppState.addEventListener('change', (s) => { if (s === 'active') check(); });
     const push = Platform.OS === 'web' ? null : Notifications.addNotificationReceivedListener(() => { check(); });
     const onVisible = () => { if (globalThis.document?.visibilityState === 'visible') check(); };
     if (Platform.OS === 'web') globalThis.document?.addEventListener?.('visibilitychange', onVisible);
     return () => {
       alive = false;
-      clearInterval(timer);
+      clearTimeout(timer);
       app.remove();
       push?.remove();
       if (Platform.OS === 'web') globalThis.document?.removeEventListener?.('visibilitychange', onVisible);

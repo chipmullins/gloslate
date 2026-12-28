@@ -17,7 +17,9 @@ function steps(tour: NonNullable<User['demo_tour']>, alex: string, confirmed: bo
     tour.pending_payment_id || confirmed ? { key: 'confirm', label: `Confirm ${alex}'s payment`, how: 'Tap "Yes, I got it"', href: tour.pending_payment_id ? `/payments/${tour.pending_payment_id}` : '/activity' } : null,
     tour.trip_id ? { key: 'chart', label: 'Switch the lake trip to Chart', how: 'Then back to Map', href: `/group/${tour.trip_id}` } : null,
     { key: 'paid-for', label: 'Add something you paid for a friend', how: 'Pick "All for" someone', href: '/add' },
-    { key: 'settle', label: 'Settle up with someone', how: 'Open a person, tap I paid', href: '/groups' },
+    tour.owe_tab_id
+      ? { key: 'settle', label: `Pay ${tour.owe_name} back`, how: `Tap I paid, ${tour.owe_name} confirms`, href: `/group/settle?hid=${tour.owe_tab_id}&from=${tour.owe_member_id}&to=${tour.owe_to_id}` }
+      : { key: 'settle', label: 'Settle up with someone', how: 'Open a person, tap I paid', href: '/groups' },
     tour.statement_id ? { key: 'statement', label: "Open last month's statement", how: 'Every line, netted', href: `/statements/${tour.statement_id}` } : null,
     { key: 'activity', label: 'See where the money went', how: 'Spending by category', href: '/activity' },
     { key: 'recap', label: 'Open your year on the slate', how: 'A shareable recap', href: '/recap' },

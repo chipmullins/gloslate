@@ -3,6 +3,8 @@ require "test_helper"
 # "Try the demo": one click, a private seeded household per visitor, nothing
 # leaves the server, gone after a day, and never counted anywhere.
 class DemoTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   PASSWORD = "a long staff password"
   TODAY = Time.zone.local(2026, 12, 18, 14, 0) # fixed so the seeded dates (and bill postings) are the same every run
 
@@ -188,6 +190,46 @@ class DemoTest < ActionDispatch::IntegrationTest
     get "/r/#{request.token}"
     assert_response :success
     assert_includes response.body, "Sam"
+  end
+
+  test "made-up people answer: they confirm what you paid and pay what you ask for" do
+    demo = start_demo
+    user = User.find(demo["user"]["id"])
+    auth = { "Authorization" => "Bearer #{demo["token"]}" }
+
+    # You owe Priya $55.80: "I paid" waits a moment, then Priya confirms and you're square.
+    priya = user.households.where(kind: "group").find { |h| h.members.any? { _1.display_name == "Priya" } }
+    sam, them = member(priya, "Sam"), member(priya, "Priya")
+    post "/v1/households/#{priya.id}/payments", params: { to_member_id: them.id, amount_cents: 5_580, method: "venmo" }, headers: auth, as: :json
+    assert_response :created
+    assert_equal "pending", json["data"]["status"]
+    perform_enqueued_jobs
+    assert_equal "confirmed", priya.payments.sole.status
+    assert_equal 0, priya.reload.net_position(sam)
+    assert user.notifications.exists?(kind: "payment_confirmed", title: "Priya confirmed your $55.80")
+
+    # Jordan owes you $32.55: asking gets it marked paid, and you still say whether it arrived.
+    jordan = friend_tab(user)
+    post "/v1/households/#{jordan.id}/requests", params: { member_id: member(jordan, "Jordan").id }, headers: auth, as: :json
+    assert_response :created
+    perform_enqueued_jobs
+    paid = jordan.payments.sole
+    assert_equal ["pending", 3_255, member(jordan, "Sam").id], [paid.status, paid.amount_cents, paid.to_member_id]
+
+    # Asking again while that one waits adds nothing.
+    assert_no_difference(-> { jordan.payments.count }) { Demo::Reply.pay(jordan.id, member(jordan, "Jordan").id, member(jordan, "Sam").id) }
+  end
+
+  test "nobody answers for a real person" do
+    me, friend = User.create!(first_name: "Real"), User.create!(first_name: "Friend")
+    Friendship.connect!(me, friend)
+    h = Households::StartWithFriend.call(user: me, friend:)
+    mine, theirs = h.members.find_by!(user: me), h.members.find_by!(user: friend)
+    Expenses::Create.call(household: h, actor: theirs, payer: theirs, amount_cents: 2_000, description: "Lunch", category: "food", spent_on: Date.current, split_kind: "equal")
+    payment = Payments::Mark.call(household: h, actor: mine, from: mine, to: theirs, amount_cents: 1_000, method: "cash")
+    assert_no_enqueued_jobs(only: DemoReplyJob) { Demo::Reply.to_payment(payment) }
+    Demo::Reply.confirm(payment.id)
+    assert_equal "pending", payment.reload.status
   end
 
   test "nothing leaves the server: invites, friends, sign-in methods, codes and push are off" do

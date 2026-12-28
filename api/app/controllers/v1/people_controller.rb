@@ -18,6 +18,7 @@ module V1
     # POST /v1/people/:id/settle { method }: record the net as paid, one payment per tab.
     def settle
       payments = People::Settle.call(user: current_user, other_id: params[:id], method: params.fetch(:method, "other"))
+      payments.each { Demo::Reply.to_payment(_1) }
       render json: { data: People::Net.as_json(People::Net.with(current_user, params[:id])), payments: payments.size }, status: :created
     end
 
@@ -33,6 +34,7 @@ module V1
       Notifications::Notify.call(member: tab[:them], kind: "request_received", title: push[:title],
                                  body: row[:tabs].count { !_1[:cents].zero? } > 1 ? "Across your shared tabs. #{push[:body]}" : push[:body],
                                  route: "/people/#{current_user.id}")
+      row[:tabs].each { Demo::Reply.to_request(household: _1[:household], from: _1[:them], to: _1[:me]) if _1[:cents].positive? }
       head :no_content
     end
   end

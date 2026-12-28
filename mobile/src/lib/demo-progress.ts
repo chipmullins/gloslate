@@ -23,6 +23,9 @@ export function trackDemo(id: string) {
   done = new Set(read(id));
 }
 
+/** In a demo the made-up people answer in a few seconds, so screens look for news more often. */
+export const isDemo = () => userId !== '';
+
 export function markDemo(step: DemoStep) {
   if (!userId || done.has(step)) return;
   done = new Set([...done, step]);

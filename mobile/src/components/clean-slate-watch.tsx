@@ -76,13 +76,13 @@ export function CleanSlateWatch() {
     const onVisible = () => { if (globalThis.document?.visibilityState === 'visible') check(); };
     if (Platform.OS === 'web') globalThis.document?.addEventListener?.('visibilitychange', onVisible);
     // The web app gets no pushes, so it also looks every so often.
-    const timer = Platform.OS === 'web' ? setInterval(check, 20000) : null;
+    const timer = Platform.OS === 'web' ? setInterval(check, user.demo ? 2500 : 20000) : null;
     return () => {
       app.remove();
       push?.remove();
       if (timer) clearInterval(timer);
       if (Platform.OS === 'web') globalThis.document?.removeEventListener?.('visibilitychange', onVisible);
     };
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.demo]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }

@@ -13,6 +13,7 @@ module V1
       me = current_user.members.current.find_by!(household_id: params[:household_id])
       recipient = me.household.members.find(params.require(:member_id))
       req = Requests::Create.call(household: me.household, requester: me, recipient:, tone: params[:tone].presence)
+      Demo::Reply.to_request(household: me.household, from: recipient, to: me)
       render json: { data: { token: req.token, url: req.url, image_url: req.image_url, amount_cents: req.amount_cents,
                              breakdown: req.breakdown,
                              # They have the app: it already reached them as a notification.

@@ -27,6 +27,7 @@ module V1
       allocations = params.fetch(:allocations, {}).permit!.to_h.transform_values { Integer(_1.to_s) }
       p = Payments::Mark.call(household: @household, actor: @me, from:, to:, amount_cents: Integer(params.require(:amount_cents).to_s),
                               method: params.fetch(:method, "other"), note: params[:note], allocations:)
+      Demo::Reply.to_payment(p)
       render json: { data: Payments::Serializer.call(p, me: @me), balance: @household.balance_for(@me) }, status: :created
     rescue ArgumentError
       raise Hometab::Error, "Amount must be whole cents"

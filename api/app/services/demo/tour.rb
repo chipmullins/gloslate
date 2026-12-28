@@ -15,7 +15,15 @@ module Demo
       request = PaymentRequest.where(household: user.households.where(kind: "group")).order(:created_at).last
       tab = request&.household
       trip = user.households.where(kind: "group").joins(:members).group("households.id").having("count(members.id) > 2").order(:created_at).first
+      # Someone you owe, for "Settle up": the one-on-one you owe the most in.
+      owe = user.members.current.includes(household: :members).select { _1.household.kind == "group" && _1.household.members.size == 2 }
+                .map { |m| [m, m.household.net_position(m)] }.select { _2.negative? }.min_by(&:last)&.first
+      owe_to = owe && owe.household.members.find { _1.id != owe.id }
       {
+        owe_tab_id: owe&.household_id,
+        owe_member_id: owe&.id,
+        owe_to_id: owe_to&.id,
+        owe_name: owe_to&.first_name,
         home_id: home.id,
         roommate_id: roommate&.id,
         roommate_name: roommate&.first_name,

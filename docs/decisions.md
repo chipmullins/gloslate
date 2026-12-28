@@ -2,6 +2,11 @@
 
 Why things are the way they are, newest first.
 
+## Dec 24, 2026: the demo's people answer
+
+- In the demo, "I paid" used to wait on someone who doesn't exist. Now the made-up person confirms it about 4 seconds later, and if you ask for money they mark it paid so you can confirm. It goes through the same payment services as everything else (`Demo::Reply`), and only ever runs in demo households.
+- The guide's settle step opens the payment to Priya directly, and the website checks for news every few seconds in the demo.
+
 ## Dec 23, 2026: split Home on the website
 
 - On a computer, Home is two halves: your home on the left (balance, bills, this month) and friends and trips on the right (total across them, who owes what). Each half leads with whatever needs a yes from you. With no friends or groups yet, home keeps the full width. A phone browser stacks them; the phone apps are unchanged.
