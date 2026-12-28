@@ -4,6 +4,7 @@ import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GroupCards } from '@/components/group-cards';
 import { GroupIcon } from '@/components/group-icons';
 import { AddPersonIcon, ChevronIcon, CloseIcon, HouseMark, PlusIcon, SearchIcon, SendIcon } from '@/components/icons';
 import { Avatar, Button, Card, Money, T } from '@/components/ui';
@@ -38,7 +39,10 @@ function SectionHead({ title, note }: { title: string; note?: string }) {
 }
 
 /** A compact shortcut tile: three sit in one row at every size, so Balances stays near the top. */
-/** Everyone outside your home: Balances (who owes, either way), Friends (square, A–Z), then Groups. */
+/** On the website groups lead the page as cards; the phone apps keep them as a list at the end. */
+const WEB = Platform.OS === 'web';
+
+/** Everyone outside your home: Balances (who owes, either way), Friends (square, A–Z) and Groups. */
 export default function Friends() {
   const { households, refresh } = useSession();
   const { gutter, wide, desktop } = useLayout();
@@ -294,7 +298,14 @@ export default function Friends() {
     </View>
   ) : null;
 
-  const groupsBlock = groupsShown.length > 0 ? (
+  const groupsFirst = WEB && (groupsShown.length > 0 || !filtering) ? (
+    <View style={{ gap: 10 }}>
+      <SectionHead title="Groups & trips" />
+      <GroupCards groups={[...groupsShown].sort((a, b) => Number(!!b.to_confirm_cents) - Number(!!a.to_confirm_cents) || Math.abs(b.balance.net_cents) - Math.abs(a.balance.net_cents))}
+        layout={wide ? 'wrap' : 'swipe'} bleed={wide ? 0 : gutter} addNew={!q.trim() && (filter === 'all' || filter === 'groups')} />
+    </View>
+  ) : null;
+  const groupsBlock = !WEB && groupsShown.length > 0 ? (
     <View style={{ gap: 8 }}>
       <SectionHead title="Groups" />
       <Card style={{ paddingVertical: 4 }}>{groupsShown.map((g, i) => renderRow(g, i, groupsShown, false))}</Card>
@@ -307,7 +318,7 @@ export default function Friends() {
       <ScrollView contentContainerStyle={{ paddingBottom: tabInset }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={{ width: '100%', maxWidth: wide ? HT.maxWidth.content : HT.maxWidth.form, alignSelf: 'center', paddingHorizontal: gutter, paddingTop: 16, gap: 16 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <T v="hero" accessibilityRole="header">Friends</T>
+            <T v="hero" accessibilityRole="header">{WEB ? 'Groups & friends' : 'Friends'}</T>
             <Pressable accessibilityRole="button" accessibilityLabel={menu ? 'Close menu' : 'New: settle up, group or friend'} accessibilityState={{ expanded: menu }}
               onPress={() => setMenu((m) => !m)}
               style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, backgroundColor: HT.color.ink, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
@@ -358,7 +369,9 @@ export default function Friends() {
             </View>
           ) : null}
 
-          {leadCard}
+          {all.length > 0 || friends.length > 0 ? groupsFirst : null}
+
+          {WEB && wide ? null : leadCard}
 
 
           {all.length === 0 && friends.length === 0 ? (
@@ -374,7 +387,7 @@ export default function Friends() {
 
           {all.length > 0 || friends.length > 0 ? (wide ? (
             <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, gap: 16 }}>{balancesBlock}{groupsBlock}</View>
+              <View style={{ flex: 1, gap: 16 }}>{WEB ? leadCard : null}{balancesBlock}{groupsBlock}</View>
               <View style={{ flex: 1, gap: 16 }}>{friendsBlock}</View>
             </View>
           ) : (

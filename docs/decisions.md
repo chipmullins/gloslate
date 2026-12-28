@@ -2,6 +2,12 @@
 
 Why things are the way they are, newest first.
 
+## Dec 28, 2026: groups lead on the website
+
+- Groups and trips were the last section on the Friends page and looked the same as a one-on-one on Home. On the website they're cards now: who's in it and where you stand. They're first on the page (called "Groups & friends") and the top two sit above your friends on Home. On a phone browser the cards swipe sideways.
+- The phone apps keep the old layout for now. The tab is still called Friends.
+- The demo guide and welcome start with the lake trip, since who paid for what is the part worth seeing first.
+
 ## Dec 24, 2026: the demo's people answer
 
 - In the demo, "I paid" used to wait on someone who doesn't exist. Now the made-up person confirms it about 4 seconds later, and if you ask for money they mark it paid so you can confirm. It goes through the same payment services as everything else (`Demo::Reply`), and only ever runs in demo households.

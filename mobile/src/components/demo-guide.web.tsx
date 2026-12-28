@@ -13,9 +13,9 @@ type Step = { key: DemoStep; label: string; how: string; href: string };
 
 function steps(tour: NonNullable<User['demo_tour']>, alex: string, confirmed: boolean): Step[] {
   const all: (Step | null)[] = [
+    tour.trip_id ? { key: 'chart', label: 'See who paid for what at the lake', how: 'Switch the map to Chart', href: `/group/${tour.trip_id}` } : null,
     // Once it's confirmed nothing is pending, but the step stays, ticked, so your progress never goes backwards.
     tour.pending_payment_id || confirmed ? { key: 'confirm', label: `Confirm ${alex}'s payment`, how: 'Tap "Yes, I got it"', href: tour.pending_payment_id ? `/payments/${tour.pending_payment_id}` : '/activity' } : null,
-    tour.trip_id ? { key: 'chart', label: 'Switch the lake trip to Chart', how: 'Then back to Map', href: `/group/${tour.trip_id}` } : null,
     { key: 'paid-for', label: 'Add something you paid for a friend', how: 'Pick "All for" someone', href: '/add' },
     tour.owe_tab_id
       ? { key: 'settle', label: `Pay ${tour.owe_name} back`, how: `Tap I paid, ${tour.owe_name} confirms`, href: `/group/settle?hid=${tour.owe_tab_id}&from=${tour.owe_member_id}&to=${tour.owe_to_id}` }

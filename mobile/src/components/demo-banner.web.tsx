@@ -67,7 +67,7 @@ export function DemoBanner() {
               You're Sam. You share a place with {alex}, just got back from a lake weekend with four friends, and keep tabs with a few more. It's all made up, it's only yours, and it resets in 24 hours.
             </T>
             <View style={{ alignSelf: 'stretch', gap: 8, paddingVertical: 2 }}>
-              {[`Confirm ${alex}'s payment to wipe the slate clean`, 'Open Lake weekend in Friends to see who paid for what', 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t, i) => (
+              {['Open Lake weekend to see who paid for what', `Confirm ${alex}'s payment to wipe the slate clean`, 'Add "Costco run" and your usual split comes back', 'Open Activity to see where the money went'].map((t, i) => (
                 <View key={t} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
                   <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: HT.color.brandTint }}>
                     <T style={{ fontFamily: HT.font.bold, fontSize: 12.5, lineHeight: 16, color: HT.color.brand }}>{i + 1}</T>

@@ -351,13 +351,13 @@ export default function Home() {
               </View>
               {split ? (
                 <View style={{ flex: 1, minWidth: 0, gap: 20, borderLeftWidth: 1, borderLeftColor: HT.color.onDarkButton, paddingLeft: 32 }}>
-                  <Pressable accessibilityRole="link" accessibilityLabel={`Friends and trips. ${friends.net === 0 ? 'All square' : `${friends.net > 0 ? "You're owed" : 'You owe'} ${formatCents(Math.abs(friends.net))}`}. See everyone.`}
+                  <Pressable accessibilityRole="link" accessibilityLabel={`Trips and friends. ${friends.net === 0 ? 'All square' : `${friends.net > 0 ? "You're owed" : 'You owe'} ${formatCents(Math.abs(friends.net))}`}. See everyone.`}
                     onPress={() => router.push('/groups' as Href)} style={{ gap: 6 }}>
                     <View style={pill}>
                       <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: HT.color.onDarkButton }}>
                         <GroupIcon size={16} color={HT.color.onDarkText} />
                       </View>
-                      <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>Friends & trips</T>
+                      <T style={{ fontFamily: HT.font.semibold, fontSize: 14, color: HT.color.darkCardMuted }}>Trips & friends</T>
                     </View>
                     <T style={{ fontFamily: HT.font.display, fontSize: 22, color: HT.color.darkCardMuted, marginTop: 12 }}>
                       {friends.net === 0 ? "You're all square" : friends.net > 0 ? "You're owed" : 'You owe'}
@@ -400,19 +400,15 @@ export default function Home() {
             {split ? (
               <>
                 <View style={{ flexDirection: 'row', gap: 20 }}>
-                  <View style={{ flex: 1, minWidth: 0, gap: 20 }}>{comingCard}{monthCard}</View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 20 }}>{comingCard}{monthCard}{card('Quick add', quickAdd)}</View>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    {card('Who owes what', <View style={{ marginTop: -6 }}><FriendsAndTrips households={households} bare /></View>, (
+                    {card('Trips & friends', <FriendsAndTrips households={households} bare />, (
                       <Pressable accessibilityRole="link" accessibilityLabel={`All ${friends.tabs.length} friends and groups`} onPress={() => router.push('/groups' as Href)} hitSlop={8}>
                         <T v="strong" style={{ color: HT.color.brand, fontSize: 14 }}>All {friends.tabs.length} ›</T>
                       </Pressable>
                     ))}
                   </View>
                 </View>
-                <Card style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingVertical: 14, paddingHorizontal: 24 }}>
-                  <T v="label" accessibilityRole="header" style={{ textTransform: 'uppercase', letterSpacing: 0.6, fontFamily: HT.font.bold }}>Quick add</T>
-                  {quickAdd}
-                </Card>
               </>
             ) : (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 20 }}>{comingCard}{monthCard}{card('Quick add', quickAdd)}</View>
@@ -506,7 +502,7 @@ export default function Home() {
   ) : null;
   const shell = { width: '100%' as const, maxWidth: HT.maxWidth.content, alignSelf: 'center' as const, paddingHorizontal: gutter };
   // The website's Home shows everything: your home up top, then friends, groups and trips.
-  const friendsBlock = Platform.OS === 'web' ? <FriendsAndTrips households={households} /> : null;
+  const friendsBlock = Platform.OS === 'web' ? <FriendsAndTrips households={households} bleed={wide ? 0 : gutter} /> : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: HT.color.ground }}>
