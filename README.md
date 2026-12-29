@@ -1,161 +1,212 @@
-# Gloslate
+<p align="center">
+  <img src="docs/screenshots/logo.svg" width="96" alt="Gloslate logo: a bunny sitting on a slate with a check mark">
+</p>
 
-A shared-expense tracker for roommates, friends and trips, with an iOS/Android/web client (Expo) and a Rails API. It keeps a running tab, does the split math and tells each person what to send. Payment happens in Venmo, Cash App or Zelle; Gloslate never holds or moves money.
+<h1 align="center">Gloslate</h1>
 
-Live at [gloslate.app](https://gloslate.app) (site) and [app.gloslate.app](https://app.gloslate.app) (web client). The iOS and Android apps are in testing.
+<p align="center">
+  A shared-expense tracker for roommates, friends and trips, on iPhone, Android and the web.<br>
+  Designed, built and run by Chip Mullins.
+</p>
 
-Want to look around without signing up? [Try the demo](https://app.gloslate.app/demo): it makes a made-up home and a friend with a few months of history just for you, with a short "What to try" guide, and it resets after 24 hours. For the engineering behind it, read [Under the hood](https://gloslate.app/under-the-hood).
+<p align="center">
+  <a href="https://app.gloslate.app/demo"><b>Live demo, no sign-up</b></a> ·
+  <a href="https://gloslate.app/under-the-hood"><b>How it's built</b></a> ·
+  <a href="https://www.linkedin.com/in/chipmullins"><b>LinkedIn</b></a>
+</p>
 
-![Ruby on Rails 8](https://img.shields.io/badge/Ruby_on_Rails_8-CC0000?style=flat-square&logo=rubyonrails&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![React Native](https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![Expo SDK 58](https://img.shields.io/badge/Expo_SDK_58-000020?style=flat-square&logo=expo&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![AWS](https://img.shields.io/badge/AWS-232F3E?style=flat-square&logo=amazonwebservices&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+<p align="center">
+  <img src="docs/screenshots/lake-weekend.png" alt="A five-person trip in Gloslate's demo: a map of who paid for what, with arrows showing the four payments that settle it">
+</p>
 
-## Contents
+My roommate and I split rent, utilities and a lot of food, and we kept track of it by texting each other and adding it up. I started Gloslate in November 2026 to do the math for us, and it grew to cover one-on-one tabs with friends and group trips.
 
-- [Scope](#scope)
-- [Architecture](#architecture)
-- [Repository layout](#repository-layout)
-- [The money model](#the-money-model)
-- [Other design decisions](#other-design-decisions)
-- [Testing](#testing)
-- [CI/CD and releases](#cicd-and-releases)
-- [Running locally](#running-locally)
-- [Trade-offs and known limitations](#trade-offs-and-known-limitations)
-- [How I built it](#how-i-built-it)
+The screens turned out to be the easy part. The hard part is that people have to believe the number. It has to be right to the cent, look the same on everyone's phone, and still make sense when someone asks "wait, why do I owe that?" three weeks later. Gloslate never touches the money itself: people pay each other in Venmo, Cash App or Zelle, and it keeps score.
 
-## Scope
+**If you have three minutes,** open the [demo](https://app.gloslate.app/demo) and pick Lake weekend. It's the first problem below. Then pay Priya back and watch the slate clear.
 
-- **Tabs:** homes (2–5 roommates, recurring bills, monthly statements), one-on-one tabs, and groups (trips, dinners) where more than one person can pay for an expense.
-- **Splits:** equal, shares, percentages, exact amounts, or line by line from a receipt, where any item can be put on one person in full.
-- **Settling:** "I paid" / confirm, partial payments and credits, a 30-day dispute window, and a "simplify debts" plan that settles a group in the fewest transfers.
-- **Cross-tab netting:** one number per person across every tab you share with them, settleable in one step.
-- **Requests and reminders:** public request pages behind unguessable tokens (first names and amounts only), and scheduled reminders with quiet hours.
-- **Staff side:** a separate staff auth realm (password + TOTP), an audit log of every staff action, and a kill switch for the app API.
+## Problems worth reading about
 
-## Architecture
+### Ten debts, four payments
+
+Five people go to a lake for a weekend. There are 12 expenses, everyone pays for something, and not everyone is in on everything. Add it up pair by pair and this is what's left:
+
+<table>
+  <tr>
+    <th width="50%">Who owes whom, pair by pair</th>
+    <th width="50%">What Gloslate asks for</th>
+  </tr>
+  <tr>
+    <td valign="top">
+      Ben → Sam $97.65<br>
+      Ben → Nina $77.86<br>
+      Maya → Sam $76.56<br>
+      Nina → Sam $74.59<br>
+      Theo → Maya $29.69<br>
+      Theo → Ben $22.50<br>
+      Theo → Nina $15.40<br>
+      Theo → Sam $11.20<br>
+      Maya → Ben $5.81<br>
+      Maya → Nina $1.97
+    </td>
+    <td valign="top">
+      Ben → Sam $147.20<br>
+      Theo → Sam $78.79<br>
+      Maya → Sam $34.01<br>
+      Maya → Nina $20.64
+    </td>
+  </tr>
+</table>
+
+Everyone ends up in the same place either way. Gloslate drops the pairs, works out each person's total, and has whoever owes the most pay whoever is owed the most until it's done. A group of *n* people never needs more than *n* − 1 payments. Ties are broken by ID, so all five phones show the same plan.
+
+The algorithm was the short part. The bug was everywhere else. The settle-up screen followed the plan, but leaving a group, forgiving a debt and sending reminders still used the pair-by-pair numbers, so you could pay exactly what Gloslate asked and still not be settled. A review of the group code caught it, and now they all follow the same plan.
+
+Code: [`simplify.rb`](api/lib/hometab/ledger/simplify.rb), [`household.rb`](api/app/models/household.rb), [`review_fixes_test.rb`](api/test/integration/review_fixes_test.rb)
+
+### Tapping "I paid" twice recorded two payments
+
+This one showed up in the first week. A double tap sent two requests, the server believed both, and one person looked like they'd paid twice.
+
+The app ignores a second tap now, but that isn't enough: a phone that loses its connection and tries again does the same thing. So the server handles it too:
+
+- **One at a time.** Marking a payment locks the household row, so two requests can't both check first and then both write.
+- **A repeat gets the first one back.** The same person marking the same amount to the same person within two minutes is treated as a retry, not a new payment.
+- **You can't pay a debt twice while it's waiting.** An unconfirmed payment already counts against what you owe, so a second one can only cover what's left.
+
+Expenses added offline have the same problem, and each one carries an ID made on the phone, so sending it again never adds it twice.
+
+Code: [`mark.rb`](api/app/services/payments/mark.rb), [`double_mark_test.rb`](api/test/integration/double_mark_test.rb), [`outbox.ts`](mobile/src/lib/outbox.ts)
+
+### A history nobody can edit, including me
+
+If a balance is a number in a column, then any bug can change it and nothing says why. So Gloslate doesn't store balances. Every expense, edit, deletion and payment is written down as an event, and balances are worked out from what happened.
+
+- **The database refuses changes.** A Postgres trigger rejects any update or delete on the ledger table. A bug can't rewrite history, and I can't do it from a console by accident.
+- **Edits keep both versions.** The old and new values are saved side by side.
+- **Statements stay closed.** Once a month is written it can't change. If someone fixes an old expense, it shows up as an adjustment on the next one.
+- **There are no decimals.** Money is whole cents everywhere. If $84.37 is split two ways, each half rounds down to $42.18 and the person who paid takes the extra cent, so the total is always exactly $84.37.
+
+The math itself is plain Ruby with no database or Rails in it. I wrote and tested it before I built any screens. [How the money math works](docs/money.md) goes through it step by step, with examples.
+
+Code: [`split.rb`](api/lib/hometab/ledger/split.rb), [`balances.rb`](api/lib/hometab/ledger/balances.rb), [the trigger](api/db/migrate/20261104170300_create_ledger_events.rb), [`ledger_test.rb`](api/test/lib/ledger_test.rb)
+
+### The homepage link that cut off every iPhone
+
+Most app updates go out over the air. Expo only sends them to phones whose native code matches, and it checks that with a fingerprint of the native files.
+
+When I moved Gloslate to its new domain, I changed a homepage URL in the receipt scanner's build file. It did nothing at runtime, but it changed the fingerprint. The next updates published without an error and reached no iPhones at all, because no phone had a build that matched.
+
+I put the file back, and then made the mistake impossible to repeat quietly. The fingerprints of the builds people have installed are saved in the repo, and the release stops if the code no longer matches them.
+
+Code: [`ota.yml`](.github/workflows/ota.yml), [`native-fingerprints.json`](mobile/native-fingerprints.json)
+
+### Signing in with my other app, safely
+
+Gloslate has a "Sign in with [Glofly](https://github.com/chipmullins/glofly)" button, so one of my apps vouches for who you are in another. A security review before I switched it on turned up a way to misuse it.
+
+Say someone makes a Glofly account using your email and signs in to Gloslate with it. If Gloslate copied that email onto the new account, then the day you signed in with a code sent to your real inbox, you'd land in *their* account.
+
+So an email from Glofly is kept as a note and never becomes the account's email. If it matches someone who already exists, Gloslate asks them to sign in and link the two. It never merges them silently.
+
+Code: [`glofly_flow.rb`](api/app/services/auth/glofly_flow.rb), [`provider_sign_in.rb`](api/app/services/auth/provider_sign_in.rb), [`glofly_sign_in_test.rb`](api/test/integration/glofly_sign_in_test.rb)
+
+## How it fits together
 
 ```mermaid
 flowchart LR
-  subgraph Clients
-    iOS[iOS app]
-    Android[Android app]
-    Web[Web app<br/>React Native Web]
-  end
-  subgraph Server["AWS Lightsail (Docker Compose)"]
-    Caddy[Caddy<br/>TLS + routing]
-    Rails[Rails 8 API<br/>+ server-rendered pages]
-    Jobs[Solid Queue workers]
-    PG[(PostgreSQL 16)]
-  end
-  iOS & Android & Web -->|JSON over HTTPS| Caddy --> Rails
-  Rails --> PG
-  Jobs --> PG
-  Rails -->|receipts, photos, backups| S3[(S3)]
-  Jobs -->|email / SMS| SES_SNS[SES / SNS]
-  Jobs -->|push| Expo[Expo Push<br/>APNs / FCM]
+  A["iPhone, Android and web (one Expo codebase)"] -->|JSON over HTTPS| C["Caddy"]
+  C --> R["Rails 8 (API, public pages, staff console)"]
+  R --> P[("PostgreSQL 16: ledger, accounts, job queue")]
+  J["Solid Queue (bills, reminders, statements)"] --> P
+  R --> F[("S3: receipts, photos, backups")]
+  J --> N["Push, email and texts"]
 ```
 
-- **One client codebase:** the iOS, Android and web apps all come from `mobile/` (Expo, expo-router, TypeScript). The desktop web layout is a branch inside the same screens (`useLayout()`), not a separate app.
-- **One Rails app:** it serves the JSON API for the clients, the staff API, the server-rendered marketing and request pages, and Gloslate Control (the staff console at `/control`).
-- **Background work:** Solid Queue jobs post recurring bills, send reminders, auto-confirm payments and generate statements. Solid Cache backs rate limiting, so there's no Redis.
-- **Deploys:** staging and production run side by side on one Lightsail server, set up by a script (`infra/lightsail/`). The server pulls images from GHCR, so GitHub never holds AWS credentials. DNS, email, storage and the site-down alert are defined in CloudFormation (`infra/aws/tabitat.yml`).
+| Part | What I used | Why |
+|---|---|---|
+| Server | Ruby on Rails 8 | I like Ruby, and Rails covers the API, the public pages, the staff console and the scheduled work in one app. |
+| Data | PostgreSQL | Money needs transactions, row locks and triggers. It also runs the job queue and rate limits, so there's no Redis to look after. |
+| Apps | React Native (Expo), TypeScript | One codebase for iPhone, Android and the web. The desktop layout is a branch inside the same screens, not a second app. |
+| Receipts | Apple Vision, ML Kit | Receipts are read on the phone, so nobody's photo is sent off to be scanned. |
+| Live updates | Polling a tiny fingerprint every 10 seconds | Screens reload only when it changes. For a few people per household, it's much simpler than running WebSockets. |
+| Hosting | AWS Lightsail, Docker, Caddy | About $12 a month. The server pulls its own updates, so GitHub never holds AWS keys. |
 
-## Repository layout
+## Testing and releases
 
-```
-api/
-  app/services/        one service object per use case (expenses/, payments/, statements/, ...)
-  lib/hometab/ledger/  the money engine: split, expense_debts, balances, simplify (plain Ruby)
-  lib/hometab/money.rb integer-cent parsing and formatting
-  app/controllers/v1/  app API · admin/ staff API · control/ Gloslate Control
-mobile/
-  src/app/             expo-router screens ((tabs)/, add, itemize, settle/, people/, ...)
-  src/lib/             api client, session, offline outbox, live updates, receipt parsing
-  src/components/      UI kit, pill tab bar, loaders, animations
-  scripts/*.test.ts    unit tests for money and receipt logic
-infra/lightsail/       server setup script and AWS helper
-infra/aws/             CloudFormation (DNS, email, storage, alerts)
-docs/                  decisions log, deploy, security, admin API
-```
+The API has 266 tests, run against a real Postgres on every push. The money engine has its own, with no database, and the fixes from my security reviews have regression tests.
 
-## The money model
+Each release boots the exact image it's about to ship against an empty database. It has to migrate, serve real pages and keep its background jobs running before staging gets it. Production then gets that same image, not a new build.
 
-This is the part I spent the most time on.
+More in [tests and releases](docs/releases.md).
 
-1. **Integer cents everywhere.** Amounts are integers in Postgres, Ruby and TypeScript, with no floats or decimals in app code. Parsing (`Hometab::Money.parse`, `mobile/src/lib/money.ts`) never goes through a float. When a split doesn't divide evenly, the leftover cents go to the payer's share, so totals always add back up exactly.
+## Staff access
 
-2. **Append-only ledger.** Expenses, edits, deletions and payments are recorded as `ledger_events`. An edit stores the old and new values, and nothing is updated in place. This is enforced twice:
-   - in the model (`LedgerEvent` raises on update or destroy), and
-   - in the database: a `BEFORE UPDATE OR DELETE` trigger raises `ledger_events is append-only` (`api/db/migrate/20261104170300_create_ledger_events.rb`), so a bug or a console session can't rewrite history either.
+Running an app with other people's balances in it means being careful with my own access too. Staff accounts are separate from app users, with their own table, sessions and routes, and signing in takes a password and an authenticator code every time. Staff actions go into an audit log that the app won't edit or delete, with passwords and codes left out.
 
-3. **Balances are derived, never stored.** `Hometab::Ledger` is plain Ruby with no Rails dependency:
-   - `Split` turns an expense into per-person shares.
-   - `ExpenseDebts` turns shares into who-owes-whom.
-   - `Balances` nets those into positions.
+More in [security notes](docs/security.md) and the [staff API](docs/admin-api.md).
 
-   Because it's pure, it's tested without a database.
+## Where to look in the code
 
-4. **Simplify debts.** `Ledger::Simplify` works from net positions and greedily matches the largest debtor with the largest creditor. That settles n people in at most n − 1 transfers. Ties are broken by id, so every member's phone shows the same plan.
+| If you're interested in | Start with |
+|---|---|
+| Splitting a receipt line by line, with tax and tip | [`receipt.ts`](mobile/src/lib/receipt.ts), [`receipt.test.ts`](mobile/scripts/receipt.test.ts) |
+| One balance per person across every tab you share | [`people/net.rb`](api/app/services/people/net.rb) |
+| Sessions (only a hash of each token is stored) | [`session.rb`](api/app/models/session.rb) |
+| The kill switch that every app route sits behind | [`pause.rb`](api/lib/hometab/pause.rb) |
+| The demo, which builds a private world for each visitor through the same code real accounts use | [`demo/create.rb`](api/app/services/demo/create.rb), [`demo/reply.rb`](api/app/services/demo/reply.rb) |
+| Staff sign-in and the audit log | [`staff/sign_in.rb`](api/app/services/staff/sign_in.rb), [`admin_audit_event.rb`](api/app/models/admin_audit_event.rb) |
 
-5. **Frozen statements.** Monthly statements can't be updated once generated; a second trigger enforces it. Anything that changes afterwards shows up as an adjustment line on the next statement.
+## How I worked
 
-6. **Receipt items.** Receipt text is read on the phone; the photo isn't sent anywhere to be read. `mobile/src/lib/receipt.ts` parses the text into items, assigns each item to everyone or a subset, and spreads tax and tip in proportion. When only some items are picked, `pickedExtras` scales tax and tip to them (rounding half up, in whole cents). The saved itemization holds only the picked items.
+I built Gloslate on my own, using Claude as an AI pair programmer. I decide what gets built, set the rules for how money works, pick the designs from mockups, and test and run it in production. The rules came first: whole cents, a ledger that can't be edited, and no moving money. The [decisions log](docs/decisions.md) has the reasons, by date.
 
-## Other design decisions
+## What I'd do differently
 
-- **Auth is provider-agnostic.** A `User` has many `Identity` rows (`provider`, `provider_uid`). Email codes, SMS codes, Apple, Google and Sign in with Glofly (my messaging app, OIDC with PKCE) all go through the same path. Adding a provider needs no schema change.
-- **Live updates by polling a fingerprint.** Each focused screen calls `GET /v1/pulse` every 10 seconds, when the app comes back to the front, and when a push arrives. The response is a tiny version string, and screens reload only when it changes (`mobile/src/lib/live.ts`). I picked this over WebSockets to keep the single server simple; at 2–5 people per home it's cheap.
-- **Offline writes.** Expenses added offline go into an outbox on the device (`mobile/src/lib/outbox.ts`) with a `client_id`. The server dedupes on it, so a retry after a dropped connection never creates the expense twice.
-- **Kill switch.** Every app API route runs behind `Hometab::Pause` automatically. Only `/admin`, `/control`, `/up`, `/status` and static files are exempt, so a new endpoint can't accidentally skip it.
-- **Staff realm.** Staff are separate from app users: their own table, sessions, password and TOTP. Every staff action writes an `AdminAuditEvent`. Control features get both a server-rendered page and a JSON endpoint, so a desktop console can be built on the API later.
-- **Public request pages** are looked up by a random token and render only first names, amounts and the breakdown. They never show photos or other members.
+- **Settle on a name first.** It was HomeTab, then Tabitat, then Gloslate, all in the first week. The old names are still in the code and the AWS resources, because changing them would break apps people have installed.
+- **Guard over-the-air updates from the first one,** instead of after one went nowhere.
+- **Give every feature one place to ask "who owes whom?"** from the start. Group plans came later, and every screen that kept the old answer was a bug.
 
-## Testing
+## Known limitations
 
-- **API:** 244 Rails tests across 36 files (models, services, controllers, integration), run against a real Postgres. The ledger engine has its own unit tests (`test/lib/ledger_test.rb`, `expense_debts_test.rb`) covering odd-cent rounding, multi-payer expenses, netting and simplify.
-- **App:** TypeScript strict type checking, ESLint, and unit tests (`node --test`) for money parsing, receipt parsing and itemizing, and the Glofly sign-in handshake.
-- **CI:** GitHub Actions runs both suites on every push and pull request (`.github/workflows/ci.yml`).
+- **The settle-up plan is short, not always the shortest.** Finding the true minimum gets slow quickly as groups grow, so I chose a simple rule. [Here's an example where it takes one extra.](docs/money.md#5-simplify-settling-a-group)
+- **One server.** Staging and production share it, with nightly backups to S3. If it goes down, so does Gloslate. That's fine at this size.
+- **"Paid" means a person said so.** Gloslate can't see Venmo, so the person who got the money confirms it, or it confirms itself after three days. Either side can question it.
+- **Receipt reading depends on the photo.** Long or faded receipts can lose a line, so every item can be edited.
 
-## CI/CD and releases
+## Run it locally
 
-| Workflow | What it does |
-| --- | --- |
-| `ci.yml` | Rails tests on Postgres; app typecheck, lint and unit tests |
-| push to `main` | Builds the API image to GHCR and deploys it to staging |
-| `release.yml` | Promotes the exact staging image to production |
-| `ota.yml` | Publishes a JS-only update to installed apps through EAS Update |
-| `ios.yml`, `android.yml`, `play.yml` | Native builds through EAS (TestFlight, APK, Play `.aab`) |
-
-Over-the-air updates only reach builds with the same native fingerprint. `ota.yml` compares the current fingerprint against `mobile/native-fingerprints.json` before publishing and fails if native code changed, so an update can't land on a build that can't run it.
-
-## Running locally
+You need Ruby 3.3.6, PostgreSQL 16, libvips and Node.js 22.
 
 ```bash
-# API (Ruby 3.3.6, PostgreSQL 16, libvips)
-cd api && bundle install && bin/rails db:prepare
-bin/rails s          # http://localhost:3000
+cd api
+bundle install && bin/rails db:prepare
+bin/rails s                          # API on http://localhost:3000
 bin/rails test
 
-# App (Node 22)
-cd mobile && npm install
+cd ../mobile
+npm install
 EXPO_PUBLIC_API_URL=http://<your-ip>:3000 npx expo start
 npm run typecheck && npm run lint && npm test
 ```
 
-More in [`docs/running.md`](docs/running.md), [`docs/deploy.md`](docs/deploy.md) (AWS) and [`docs/ios.md`](docs/ios.md) (iOS builds).
+More in [`docs/running.md`](docs/running.md) and [`docs/deploy.md`](docs/deploy.md).
 
-## Trade-offs and known limitations
+<details>
+<summary>Folder layout</summary>
 
-- **Single server.** Staging and production share one 2 GB Lightsail server. That's fine for the load and keeps costs low, but it's a single point of failure. Nightly Postgres backups go to S3; there's no hot standby.
-- **Polling, not push.** Live updates can lag by up to 10 seconds, and polling costs a request per open screen. WebSockets (Action Cable) would be the next step if usage grew.
-- **On-device OCR.** Receipt reading depends on the photo. Long or faded receipts can miss a line or misread a price, so every item stays editable.
-- **Legacy internal names.** The app was renamed twice (HomeTab → Tabitat → Gloslate). I kept the internal names as they were: the `Hometab::` namespace, the bundle ID `app.tabitat` and the AWS `tabitat-*` resources. Renaming them would break installed apps and existing infrastructure for no user-facing gain.
-- **No money movement, by design.** Gloslate links out to payment apps. A payment being "marked" or "confirmed" means a person said so, not that Gloslate verified a transfer.
+```
+api/
+  lib/hometab/ledger/  The money math: plain Ruby, no database
+  app/services/        One object per thing the app does
+  app/controllers/     App API, staff API, staff console, public pages
+mobile/
+  src/app/             Screens
+  src/lib/             API client, offline outbox, receipt parsing
+infra/                 Lightsail setup and CloudFormation
+docs/                  Money math, releases, security, decisions, deploy, staff API
+```
 
-## How I built it
+</details>
 
-I built Gloslate on my own, using Claude as an AI pair programmer. I wrote the spec and the rules for how money works first (integer cents, append-only ledger, frozen statements, no money movement), built and tested the ledger engine before any screen used it, and mocked up UI before building it. Every decision is dated in [`docs/decisions.md`](docs/decisions.md).
-
-Other docs: [`docs/security.md`](docs/security.md) · [`docs/admin-api.md`](docs/admin-api.md) · [`docs/glofly-integration.md`](docs/glofly-integration.md) · [`docs/store-privacy.md`](docs/store-privacy.md)
-
----
-
-© 2026 Chip Mullins. All rights reserved.
+© 2026 Chip Mullins. All rights reserved. This repository is shared for review and isn't licensed for reuse.
