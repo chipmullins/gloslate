@@ -20,7 +20,7 @@ module Households
       raise Hometab::Error, "A #{@kind} can have up to #{max} people" if @roommates.size + 1 > max
 
       household = Household.transaction do
-        # Groups settle the quickest way from the start: fewest payments.
+        # Groups settle the quickest way from the start: fewer payments.
         # Anything a demo user starts is demo data too, so it never mixes with real tabs.
         h = Household.create!(name: @name, kind: @kind, simplify_debts: @kind == "group", demo: @user.demo?)
         me = h.members.create!(user: @user, display_name: @display_name, **@user.payment_handles, **@handles.compact_blank)

@@ -5,7 +5,7 @@
 <% if t.demo? %><p class="small muted">Demo tab from "Try the demo". Made-up people, not counted anywhere.</p><% end %>
 <header class="c-head">
   <div class="grow">
-    <span class="c-tag" style="color:var(--muted)"><%= kind.upcase %> · <%= current.size %> PEOPLE<%= " · FEWEST PAYMENTS ON" if t.simplified? %></span>
+    <span class="c-tag" style="color:var(--muted)"><%= kind.upcase %> · <%= current.size %> PEOPLE<%= " · FEWER PAYMENTS ON" if t.simplified? %></span>
     <h1 class="c-title"><%= t.name.presence || "Untitled" %></h1>
     <p class="c-sub">Started <%= local_time(t.created_at, "%b %-d, %Y") %> · <%= money(@spent) %> spent · read-only</p>
   </div>
@@ -27,7 +27,7 @@
   </section>
 
   <section class="c-card night" style="grid-column: span 2">
-    <h2><%= t.simplified? ? "Settle-up plan (fewest payments)" : "Who owes whom" %></h2>
+    <h2><%= t.simplified? ? "Settle-up plan (fewer payments)" : "Who owes whom" %></h2>
     <div class="list">
       <% @plan.each do |d| %>
         <% waiting = @pending.select { _1.from_member_id == d.debtor && _1.to_member_id == d.creditor }.sum(&:amount_cents) %>

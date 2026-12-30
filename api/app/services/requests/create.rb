@@ -24,7 +24,7 @@ module Requests
       # Settling a group the quickest way can route money through people, so
       # the item list wouldn't add up to the amount: show the group as a whole.
       if household.simplified? && amount != b[:net_cents]
-        grouped = [{ description: "Your part of #{household.name}, settled in the fewest payments", cents: amount }]
+        grouped = [{ description: "Your part of #{household.name}, settled in fewer payments", cents: amount }]
       end
 
       req = PaymentRequest.create!(household:, requester:, recipient:, amount_cents: amount, breakdown: grouped,

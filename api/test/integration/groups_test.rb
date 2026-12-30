@@ -1,7 +1,7 @@
 require "test_helper"
 
 # Groups: a trip or friends, several people paying for the same thing, and
-# everyone settling in the fewest payments.
+# everyone settling in a few payments.
 class GroupsTest < ActionDispatch::IntegrationTest
   setup do
     @chip_t = sign_in_by_phone("8595550101")["token"]
@@ -41,7 +41,7 @@ class GroupsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "several people pay for one thing and the plan uses the fewest payments" do
+  test "several people pay for one thing and the plan keeps payments few" do
     create_group
     # Cabin $400: Chip paid $300, Ana paid $100. Split 4 ways ($100 each).
     add(40000, payers: { "Chip" => 30000, "Ana" => 10000 }, description: "Cabin")

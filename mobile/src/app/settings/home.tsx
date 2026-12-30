@@ -42,7 +42,7 @@ export default function HomeSettings() {
         <Field label="Name" value={name} onChangeText={setName} onEndEditing={() => name.trim() && name !== home.name && patchHome({ name: name.trim() }, 'Saved. Everyone sees the change.')} />
         <Stepper label="Monthly statement on the" value={home.statement_day} min={1} max={28} onChange={(v) => patchHome({ statement_day: v })} format={ordinal} />
         {home.members.filter((m) => !m.former).length > 2 ? (
-          <Toggle label="Simplify debts" hint="Fewest transfers to settle the whole house" value={home.simplify_debts} onChange={(v) => patchHome({ simplify_debts: v })} />
+          <Toggle label="Simplify debts" hint="Fewer payments to settle the whole house" value={home.simplify_debts} onChange={(v) => patchHome({ simplify_debts: v })} />
         ) : null}
       </Section>
       <Section title="People">

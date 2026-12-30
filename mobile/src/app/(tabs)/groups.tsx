@@ -378,7 +378,7 @@ export default function Friends() {
             <Card style={{ gap: 8, paddingVertical: 22 }}>
               <T v="heading" style={{ fontSize: 17 }}>Split with anyone, not just roommates</T>
               <T v="muted">
-                Covered lunch for a co-worker? Settle up with just them. Going on a trip? Start a group: everyone adds what they paid, even when two people split the hotel, and Gloslate finds the fewest payments to settle everyone.
+                Covered lunch for a co-worker? Settle up with just them. Going on a trip? Start a group: everyone adds what they paid, even when two people split the hotel, and Gloslate finds a few payments to settle everyone.
               </T>
             </Card>
           ) : null}

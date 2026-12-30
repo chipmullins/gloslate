@@ -22,7 +22,7 @@ import { goBack } from '@/lib/nav';
 import { useSession } from '@/lib/session';
 import { markDemo } from '@/lib/demo-progress';
 
-/** One group: where you stand, the fewest payments to settle everyone, and what's been spent. */
+/** One group: where you stand, the few payments that settle everyone, and what's been spent. */
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { home: group, reload, error: loadError } = useHousehold(id);
@@ -152,7 +152,7 @@ export default function GroupScreen() {
           </>
         )}
       </Card>
-      {plan.length > 0 ? <T v="small">The fewest payments that settle everyone. Gloslate never moves money: pay in Venmo, Cash App or Zelle, then mark it paid.</T> : null}
+      {plan.length > 0 ? <T v="small">A few payments that settle everyone. Gloslate never moves money: pay in Venmo, Cash App or Zelle, then mark it paid.</T> : null}
     </View>
   );
 

@@ -35,7 +35,7 @@
     <div role="listitem"><b>Something happens</b>An expense, an edit or a payment someone marks.</div>
     <div role="listitem" class="lock"><b>Ledger event</b>Written once. Postgres refuses to change or delete it.</div>
     <div role="listitem"><b>Replay</b>Shares and confirmed payments become who owes whom.</div>
-    <div role="listitem"><b>Settle up</b>The fewest payments that square everyone.</div>
+    <div role="listitem"><b>Settle up</b>A short list of payments that squares everyone.</div>
   </div>
   <p>The ledger is append-only at the database level, not just in app code: a trigger on <code>ledger_events</code> raises on any <code>UPDATE</code> or <code>DELETE</code>. Monthly statements get the same treatment, so once a month is written it stays written. A later edit to an old expense shows up as an adjustment line on the next statement.</p>
 
@@ -48,7 +48,7 @@
   </div>
 
   <h2>A pure, tested split engine</h2>
-  <p>The splitting and netting logic is plain Ruby with no database: integers in, integers out. It handles four kinds of split (equal, percentages in basis points, shares, and exact amounts), line-by-line receipts, several people paying for one expense, and people moving in or out partway through a bill (they pay only for the days they lived there). For groups, a "simplify debts" step finds the fewest transfers that settle everyone. All of it was covered by tests before any screen was built on it.</p>
+  <p>The splitting and netting logic is plain Ruby with no database: integers in, integers out. It handles four kinds of split (equal, percentages in basis points, shares, and exact amounts), line-by-line receipts, several people paying for one expense, and people moving in or out partway through a bill (they pay only for the days they lived there). For groups, a "simplify debts" step cuts the plan down to a few transfers that settle everyone. All of it was covered by tests before any screen was built on it.</p>
 
   <h2>Gloslate never moves money</h2>
   <p>People pay each other in Venmo, Cash App or Zelle. In Gloslate, a payment is <i>marked</i> by the person who paid and <i>confirmed</i> by the person who got it (or confirms itself after three days), and either side can question it for 30 days. The app never claims it verified a payment, because it didn't.</p>

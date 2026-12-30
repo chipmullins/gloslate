@@ -28,7 +28,7 @@ class Household < ApplicationRecord
   def max_members = group? ? MAX_GROUP_MEMBERS : MAX_MEMBERS
   def noun = group? ? "group" : "home"
 
-  # With 3+ people and simplify on, everyone settles by the fewest transfers.
+  # With 3+ people and simplify on, everyone settles by a short list of transfers.
   def simplified? = simplify_debts && members.count > 2
 
   # Everyone's overall position: positive = owed money, negative = owes.
@@ -78,7 +78,7 @@ class Household < ApplicationRecord
     Hometab::Ledger::Balances.call(ledger_entries)
   end
 
-  # Fewest transfers to settle everyone (used for 3+ with simplify on, and statements).
+  # A short list of transfers that settles everyone (used for 3+ with simplify on, and statements).
   def settle_plan
     Hometab::Ledger::Simplify.call(debts)
   end

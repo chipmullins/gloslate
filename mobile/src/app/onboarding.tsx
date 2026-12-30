@@ -60,7 +60,7 @@ const PAGES = [
   {
     key: 'group',
     title: 'Trips and groups add up for you',
-    body: 'Everyone adds what they paid, even when two people split the hotel. Gloslate finds the fewest payments to settle everyone.',
+    body: 'Everyone adds what they paid, even when two people split the hotel. Gloslate finds a few payments to settle everyone.',
     art: (
       <Card style={{ gap: 10 }}>
         {[['Ana', 'Chip', 4000], ['Ben', 'Chip', 2250]].map(([a, b, c]) => (
